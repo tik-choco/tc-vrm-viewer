@@ -1,0 +1,60 @@
+# TC Avatar
+
+[English](README.md) · [日本語](README.ja.md) · **简体中文**
+
+一款快速、**注重隐私的浏览器端 VRM 虚拟形象查看器**。
+你可以加载 `.vrm` 文件、查看元数据、实时调整表情，也可以导入通过 tc-storage 分享的模型。
+所有渲染都由 three.js 在本地完成。文件不会上传，模型始终保留在你的设备上。
+
+使用 Preact · TypeScript · Vite · three.js / [@pixiv/three-vrm](https://github.com/pixiv/three-vrm) 构建。
+
+## 功能亮点
+
+- 🎭 **即时预览** — 拖放或选择 `.vrm` 文件，在带灯光和地面网格的场景中从不同角度查看模型。
+- 🙂 **表情调节** — 通过滑块实时调节混合形状，模型在空闲时会自动眨眼。
+- 🗂️ **本地模型库** — 导入的模型保存在 IndexedDB 中，下次只需点击一下即可打开。
+- 🌗 **浅色和深色主题** — 默认使用浅色主题，可一键切换。主题设置会保留到下次使用，也会应用到 3D 场景。
+- 🔒 **注重隐私** — 模型解析和渲染都在浏览器中完成。
+- 🤝 **兼容 tc-storage** — 可从 tc-storage 数据包导入 VRM 文件，也可通过 P2P 从共享房间接收模型。
+
+## 快速入门
+
+```bash
+npm install
+npm run dev
+```
+
+运行后，在浏览器中打开终端显示的本地网址。将一个 `.vrm` 文件拖到左侧面板，即可加载第一个模型。
+
+## P2P (mistlib)
+
+P2P 接收功能使用 npm 软件包 [`@tik-choco/mistlib`](https://www.npmjs.com/package/@tik-choco/mistlib)。
+无需安装 Rust 工具链、单独构建或访问私有仓库。
+
+如果模块加载失败（例如浏览器不受支持），仍可加载本地 VRM 文件、导入数据包、使用模型库、调整表情和切换主题。
+P2P 和存储面板会显示设置提示。
+
+## 脚本
+
+```bash
+npm run dev       # 启动开发服务器
+npm test          # 检查类型并运行单元测试
+npm run build     # 检查类型并将生产构建输出到 dist/
+npm run preview   # 在本地预览生产构建
+```
+
+## 部署
+
+向 `main` 推送会触发 GitHub Pages 工作流。
+工作流使用 `VITE_BASE_PATH=/tc-vrm-viewer/` 构建应用，并将 `dist/` 发布到 Pages。
+仓库的 Pages 发布来源应设为“GitHub Actions”。
+`@tik-choco/mistlib` 从公开的 npm 注册表安装，因此 CI 无需访问私有仓库。
+
+## 第三方许可证
+
+- [three.js](https://github.com/mrdoob/three.js) — MIT License
+- [@pixiv/three-vrm](https://github.com/pixiv/three-vrm) — MIT License
+- [preact](https://github.com/preactjs/preact) — MIT License
+- [lucide](https://github.com/lucide-icons/lucide) — ISC License
+
+本仓库不包含示例 VRM 模型。使用 VRM 模型时须遵守各模型的许可证条款。

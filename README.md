@@ -1,5 +1,7 @@
 # TC Avatar
 
+**English** · [日本語](README.ja.md) · [简体中文](README.zh.md)
+
 A fast, **private, browser-based viewer for VRM avatar models**. Load a `.vrm`
 file, inspect its metadata, tweak facial expressions in real time, and import
 models shared through tc-storage — all rendered locally with three.js. Nothing
