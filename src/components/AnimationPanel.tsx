@@ -8,12 +8,13 @@ type AnimationPanelProps = {
   hasModel: boolean
   sampleLoading: boolean
   onTrySample: () => void
+  onPlaySample: () => void
   onLoadFile: (file: File) => void
   onTogglePlaying: (playing: boolean) => void
   onClear: () => void
 }
 
-export function AnimationPanel({ animationName, isPlaying, hasModel, sampleLoading, onTrySample, onLoadFile, onTogglePlaying, onClear }: AnimationPanelProps): JSX.Element {
+export function AnimationPanel({ animationName, isPlaying, hasModel, sampleLoading, onTrySample, onPlaySample, onLoadFile, onTogglePlaying, onClear }: AnimationPanelProps): JSX.Element {
   const handleInputChange = (event: JSX.TargetedEvent<HTMLInputElement>) => {
     const file = event.currentTarget.files?.[0]
     if (file) onLoadFile(file)
@@ -47,15 +48,18 @@ export function AnimationPanel({ animationName, isPlaying, hasModel, sampleLoadi
             </button>
           </div>
         </div>
+      ) : hasModel ? (
+        <button type="button" class="btn btn--primary btn--sm" onClick={onPlaySample}>
+          <Play size={14} aria-hidden="true" />
+          Play sample animation
+        </button>
       ) : (
         <div class="empty-state">
           <span class="empty-state__icon" aria-hidden="true">
             <Film size={22} />
           </span>
           <p class="empty-state__text">
-            {hasModel
-              ? 'Load a VRM Animation (.vrma) file to play it on the current model.'
-              : 'Try the sample avatar or upload a .vrm file to preview an animation.'}
+            Try the sample avatar or upload a .vrm file to preview an animation.
           </p>
         </div>
       )}

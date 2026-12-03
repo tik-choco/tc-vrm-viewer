@@ -13,7 +13,7 @@ import { TcStorageImportPanel } from './components/TcStorageImportPanel.js'
 import { createViewerScene, frameModel, startRenderLoop, type ViewerScene } from './viewer/scene.js'
 import { disposeModel, loadModelFromBytes, vrmMetaSummary, type LoadedModel, type VrmMeta } from './viewer/vrmLoader.js'
 import { createAutoBlink, getExpressionWeight, listExpressionNames, setExpressionWeight } from './viewer/expressions.js'
-import { loadVrmAnimationFromBytes, playVrmAnimation, type VRMAnimation, type VrmAnimationHandle } from './viewer/vrmAnimation.js'
+import { createSampleAnimation, loadVrmAnimationFromBytes, playVrmAnimation, type VRMAnimation, type VrmAnimationHandle } from './viewer/vrmAnimation.js'
 import { createIdleMotion } from './viewer/idleMotion.js'
 import { parseBundleJson, bytesFromDataUrl, bytesToDataUrl } from './storage/bundleImport.js'
 import { addModelToLibrary, checksumOf, listLibraryModels, removeModelFromLibrary } from './storage/library.js'
@@ -353,15 +353,19 @@ export function App(): JSX.Element {
     autoBlinkStepRef.current = enabled && model?.kind === 'vrm' ? createAutoBlink(model.vrm) : null
   }
 
+  const selectAnimation = (name: string, animation: VRMAnimation) => {
+    currentAnimationRef.current = animation
+    setAnimationName(name)
+    const model = currentModelRef.current
+    if (model?.kind === 'vrm') applyAnimationToVrm(model.vrm)
+    setError(undefined)
+  }
+
   const handleLoadAnimationFile = async (file: File) => {
     try {
       const bytes = new Uint8Array(await file.arrayBuffer())
       const animation = await loadVrmAnimationFromBytes(bytes)
-      currentAnimationRef.current = animation
-      setAnimationName(file.name)
-      const model = currentModelRef.current
-      if (model?.kind === 'vrm') applyAnimationToVrm(model.vrm)
-      setError(undefined)
+      selectAnimation(file.name, animation)
     } catch {
       setError(`Failed to load animation ${file.name}`)
     }
@@ -548,6 +552,7 @@ export function App(): JSX.Element {
               hasModel={currentModelRef.current?.kind === 'vrm'}
               sampleLoading={sampleLoading}
               onTrySample={handleTrySample}
+              onPlaySample={() => selectAnimation('Sample sway', createSampleAnimation())}
               onLoadFile={handleLoadAnimationFile}
               onTogglePlaying={handleToggleAnimationPlaying}
               onClear={handleClearAnimation}

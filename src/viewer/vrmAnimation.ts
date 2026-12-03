@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
-import { VRMAnimationLoaderPlugin, createVRMAnimationClip, type VRMAnimation } from '@pixiv/three-vrm-animation'
+import { VRMAnimationLoaderPlugin, createVRMAnimationClip, VRMAnimation } from '@pixiv/three-vrm-animation'
 import type { VRM } from '@pixiv/three-vrm'
 
 export type { VRMAnimation }
@@ -8,6 +8,20 @@ export type { VRMAnimation }
 export type VrmAnimationHandle = {
   mixer: THREE.AnimationMixer
   action: THREE.AnimationAction
+}
+
+export function createSampleAnimation(): VRMAnimation {
+  const animation = new VRMAnimation()
+  animation.duration = 3
+  const times = [0, 0.75, 1.5, 2.25, 3]
+  const rollAxis = new THREE.Vector3(0, 0, 1)
+  const rotation = new THREE.Quaternion()
+  animation.humanoidTracks.rotation.set('spine', new THREE.QuaternionKeyframeTrack(
+    'spine.quaternion',
+    times,
+    [0, 0.22, 0, -0.22, 0].flatMap((angle) => rotation.setFromAxisAngle(rollAxis, angle).toArray()),
+  ))
+  return animation
 }
 
 const loader = new GLTFLoader()

@@ -76,14 +76,16 @@ test('the metadata panel explains how to load a model', () => {
 test('the animation panel offers a sample avatar with or without an animation selected', () => {
   const props = {
     isPlaying: false, hasModel: false, sampleLoading: false,
-    onTrySample: noop, onLoadFile: noop, onTogglePlaying: noop, onClear: noop,
+    onTrySample: noop, onPlaySample: noop, onLoadFile: noop, onTogglePlaying: noop, onClear: noop,
   }
   assert.match(renderToString(h(AnimationPanel, props)), /<button [^>]*type="button">Try a sample avatar<\/button>/)
   const queued = renderToString(h(AnimationPanel, { ...props, animationName: 'Walk' }))
   assert.match(queued, />Walk<\/span>/)
   assert.match(queued, /<button [^>]*type="button">Try a sample avatar<\/button>/)
   assert.match(renderToString(h(AnimationPanel, { ...props, sampleLoading: true })), /disabled>Loading sample avatar…/)
-  assert.doesNotMatch(renderToString(h(AnimationPanel, { ...props, hasModel: true })), /Try a sample avatar/)
+  const withModel = renderToString(h(AnimationPanel, { ...props, hasModel: true }))
+  assert.doesNotMatch(withModel, /Try a sample avatar/)
+  assert.match(withModel, /Play sample animation/)
 })
 
 test('the share import panel offers both share-link and local-file guidance', () => {
