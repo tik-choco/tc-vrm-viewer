@@ -49,6 +49,7 @@ export function AnimationPanel({ animationName, isPlaying, hasModel, sampleLoadi
               type="button"
               class="btn btn--icon"
               aria-label={isPlaying ? 'Pause animation' : 'Play animation'}
+              disabled={!hasModel}
               onClick={() => onTogglePlaying(!isPlaying)}
             >
               {isPlaying ? <Pause size={15} /> : <Play size={15} />}
