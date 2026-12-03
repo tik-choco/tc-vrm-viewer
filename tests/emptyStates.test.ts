@@ -100,6 +100,16 @@ test('the expression panel renders sliders that send numeric weight changes', ()
   assert.deepEqual(changes, [['happy', 0.75]])
 })
 
+test('the expression panel exposes slider values as percentages to screen readers', () => {
+  const html = renderToString(h(ExpressionPanel, {
+    ...expressionProps,
+    hasModel: true,
+    expressionNames: ['happy'],
+    weights: { happy: 0.37 },
+  }))
+  assert.match(html, /<input type="range"[^>]*aria-valuetext="37%"/)
+})
+
 test('the expression panel resets every slider with one click', () => {
   const changes: [string, number][] = []
   const panel = ExpressionPanel({

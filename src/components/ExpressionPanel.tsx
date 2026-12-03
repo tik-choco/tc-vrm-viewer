@@ -67,6 +67,7 @@ export function ExpressionPanel({ copy = firstUseCopy.en, hasModel, expressionNa
               max="1"
               step="0.01"
               value={weights[name] ?? 0}
+              aria-valuetext={`${Math.round((weights[name] ?? 0) * 100)}%`}
               onInput={(event) => onChange(name, Number(event.currentTarget.value))}
             />
           </label>
