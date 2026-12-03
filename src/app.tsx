@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
 import type { JSX } from 'preact'
-import { Box, FileText, Film, FolderDown, Info, Monitor, Moon, MousePointerClick, Smile, Sun, User, Wifi } from 'lucide-preact'
+import { Box, FileText, Film, FolderDown, Info, Monitor, Moon, Smile, Sun, User, Wifi } from 'lucide-preact'
 import type { VRM } from '@pixiv/three-vrm'
 import { DropZone } from './components/DropZone.js'
 import { ModelLibrary } from './components/ModelLibrary.js'
@@ -101,6 +101,7 @@ export function App(): JSX.Element {
 
   const [models, setModels] = useState<FileRecord[]>([])
   const [selectedId, setSelectedId] = useState<string | undefined>(undefined)
+  const [sampleLoading, setSampleLoading] = useState(false)
   const [meta, setMeta] = useState<VrmMeta | undefined>(undefined)
   const [expressionNames, setExpressionNames] = useState<string[]>([])
   const [weights, setWeights] = useState<Record<string, number>>({})
@@ -217,11 +218,20 @@ export function App(): JSX.Element {
     setAnimationPlaying(true)
   }
 
-  const showModelBytes = async (bytes: Uint8Array, fileName: string) => {
+  const showModel = async (source: Uint8Array | URL, fileName: string) => {
     const viewer = viewerRef.current
     if (!viewer) return
     const loadId = ++modelLoadIdRef.current
     try {
+      let bytes: Uint8Array
+      if (source instanceof URL) {
+        const response = await fetch(source)
+        if (!response.ok) throw new Error('Sample unavailable')
+        bytes = new Uint8Array(await response.arrayBuffer())
+        if (viewerRef.current !== viewer || modelLoadIdRef.current !== loadId) return
+      } else {
+        bytes = source
+      }
       const model = await loadModelFromBytes(bytes)
       if (viewerRef.current !== viewer || modelLoadIdRef.current !== loadId) {
         disposeModel(model)
@@ -232,6 +242,7 @@ export function App(): JSX.Element {
       if (previous) disposeModel(previous)
       currentModelRef.current = model
       viewer.scene.add(model.scene)
+      if (source instanceof URL) setSelectedId(undefined)
 
       if (model.kind === 'vrm') {
         if (previous?.kind === 'gltf') viewer.controls.reset()
@@ -255,8 +266,18 @@ export function App(): JSX.Element {
       setError(undefined)
     } catch {
       if (viewerRef.current === viewer && modelLoadIdRef.current === loadId) {
-        setError('Failed to load the model file')
+        setError(source instanceof URL ? 'Failed to load the sample avatar' : 'Failed to load the model file')
       }
+    }
+  }
+
+  const handleTrySample = async () => {
+    setSampleLoading(true)
+    try {
+      const url = new URL(`${import.meta.env.BASE_URL}sample-avatar.vrm`, window.location.href)
+      await showModel(url, 'Sample Avatar')
+    } finally {
+      setSampleLoading(false)
     }
   }
 
@@ -280,7 +301,7 @@ export function App(): JSX.Element {
           setModels((prev) => [record, ...prev])
           setSelectedId(record.id)
           setLastModelId(record.id)
-          await showModelBytes(bytes, record.name)
+          await showModel(bytes, record.name)
         }
       } catch {
         setError(`Failed to import ${file.name}`)
@@ -296,7 +317,7 @@ export function App(): JSX.Element {
     const binary = atob(model.dataUrl.slice(commaIndex + 1))
     const bytes = new Uint8Array(binary.length)
     for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index)
-    await showModelBytes(bytes, model.name)
+    await showModel(bytes, model.name)
   }
 
   const handleImportTcStorageFile = async (file: FileRecord) => {
@@ -307,7 +328,7 @@ export function App(): JSX.Element {
     setModels((prev) => [record, ...prev])
     setSelectedId(record.id)
     setLastModelId(record.id)
-    await showModelBytes(bytes, record.name)
+    await showModel(bytes, record.name)
   }
 
   const handleRemoveModel = async (model: FileRecord) => {
@@ -486,7 +507,9 @@ export function App(): JSX.Element {
         <main class="viewer-host" ref={canvasHostRef}>
           {!meta && (
             <div class="viewer-hint">
-              <MousePointerClick size={15} />
+              <button class="btn btn--primary btn--sm" type="button" onClick={handleTrySample} disabled={sampleLoading}>
+                {sampleLoading ? 'Loading sample avatar…' : 'Try a sample avatar'}
+              </button>
               <span>Drop a .vrm or .glb file, or pick one from your library to begin</span>
             </div>
           )}

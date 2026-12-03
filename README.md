@@ -29,8 +29,9 @@ npm install
 npm run dev
 ```
 
-Then open the printed local URL. Drop a `.vrm` file onto the left panel to load
-your first model.
+Then open the printed local URL. Select **Try a sample avatar** in the viewer
+to preview the bundled model. To load your own, drop a `.vrm` file into the
+file area or select **Choose a file**.
 
 ### Import a tc-storage bundle
 
