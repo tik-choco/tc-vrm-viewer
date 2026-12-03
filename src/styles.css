@@ -582,7 +582,7 @@ a {
     radial-gradient(120% 90% at 50% 15%, var(--bg-accent) 0%, var(--bg) 72%);
 }
 
-/* Floating hint over the empty viewer */
+/* Floating hint over the viewer */
 .viewer-hint {
   position: absolute;
   left: 50%;
@@ -610,6 +610,20 @@ a {
 
 .viewer-hint button {
   pointer-events: auto;
+}
+
+.viewer-hint__touch {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  .viewer-hint__mouse {
+    display: none;
+  }
+
+  .viewer-hint__touch {
+    display: inline;
+  }
 }
 
 @media (max-width: 800px) {

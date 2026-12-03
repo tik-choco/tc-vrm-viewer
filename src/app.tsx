@@ -509,7 +509,12 @@ export function App(): JSX.Element {
           <ModelLibrary models={models} selectedId={selectedId} onSelect={handleSelectModel} onRemove={handleRemoveModel} />
         </aside>
         <main class="viewer-host" ref={canvasHostRef}>
-          {!meta && (
+          {meta ? (
+            <div class="viewer-hint">
+              <span class="viewer-hint__mouse">Left-click and drag to orbit</span>
+              <span class="viewer-hint__touch">Drag with one finger to orbit</span>
+            </div>
+          ) : (
             <div class="viewer-hint">
               <button class="btn btn--primary btn--sm" type="button" onClick={handleTrySample} disabled={sampleLoading}>
                 {sampleLoading ? 'Loading sample avatar…' : 'Try a sample avatar'}
