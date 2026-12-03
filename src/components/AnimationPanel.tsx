@@ -50,14 +50,18 @@ export function AnimationPanel({ animationName, isPlaying, hasModel, onLoadFile,
           <span class="empty-state__icon" aria-hidden="true">
             <Film size={22} />
           </span>
-          <p class="empty-state__text">Load a VRM Animation (.vrma) file to play it on the current model</p>
+          <p class="empty-state__text">
+            {hasModel
+              ? 'Load a VRM Animation (.vrma) file to play it on the current model.'
+              : 'Drop a .vrm file in the sidebar, or use Choose a file to load a model for animation.'}
+          </p>
         </div>
       )}
 
       {animationName && !hasModel && (
         <p class="animation-panel__hint">
           <Info size={14} aria-hidden="true" />
-          <span>Load a VRM model to see this animation play.</span>
+          <span>Drop a .vrm file in the sidebar, or use Choose a file to play this animation.</span>
         </p>
       )}
     </div>

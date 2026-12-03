@@ -1,0 +1,61 @@
+import assert from 'node:assert/strict'
+import { register } from 'node:module'
+import test from 'node:test'
+import { h } from 'preact'
+import { renderToString } from 'preact-render-to-string'
+
+register('../../tests/ignoreCss.mjs', import.meta.url)
+
+const [
+  { ModelLibrary },
+  { ExpressionPanel },
+  { MetaPanel },
+  { AnimationPanel },
+  { TcStorageImportPanel },
+] = await Promise.all([
+  import('../src/components/ModelLibrary.js'),
+  import('../src/components/ExpressionPanel.js'),
+  import('../src/components/MetaPanel.js'),
+  import('../src/components/AnimationPanel.js'),
+  import('../src/components/TcStorageImportPanel.js'),
+])
+
+const noop = () => {}
+
+test('an empty model library points to the file picker', () => {
+  const html = renderToString(h(ModelLibrary, { models: [], onSelect: noop, onRemove: noop }))
+  assert.match(html, /No saved models yet\. Drop a \.vrm or \.glb file in the sidebar, or use Choose a file\./)
+})
+
+test('the expression panel explains how to load a model with expressions', () => {
+  const html = renderToString(h(ExpressionPanel, {
+    expressionNames: [],
+    weights: {},
+    onChange: noop,
+    autoBlink: false,
+    onToggleAutoBlink: noop,
+  }))
+  assert.match(html, /Drop a \.vrm with expressions in the sidebar, or use Choose a file to see its sliders\./)
+})
+
+test('the metadata panel explains how to load a model', () => {
+  const html = renderToString(h(MetaPanel, { meta: undefined }))
+  assert.match(html, /Drop a \.vrm or \.glb file in the sidebar, or use Choose a file to see its metadata\./)
+})
+
+test('the animation panel explains how to load a model when none is loaded', () => {
+  const props = { isPlaying: false, hasModel: false, onLoadFile: noop, onTogglePlaying: noop, onClear: noop }
+  assert.match(renderToString(h(AnimationPanel, props)), /use Choose a file to load a model for animation\./)
+  assert.match(renderToString(h(AnimationPanel, { ...props, animationName: 'Walk' })), /use Choose a file to play this animation\./)
+})
+
+test('the share import panel offers both share-link and local-file guidance', () => {
+  const html = renderToString(h(TcStorageImportPanel, {
+    mistAvailable: true,
+    mist: undefined,
+    nodeId: '',
+    did: undefined,
+    onImportFile: async () => {},
+  }))
+  assert.match(html, /Paste a share link from tc-storage, or use Choose a file in the sidebar to load a local model\./)
+})

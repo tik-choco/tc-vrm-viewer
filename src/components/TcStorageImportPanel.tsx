@@ -299,7 +299,7 @@ export function TcStorageImportPanel({ mistAvailable, mist, nodeId, did, onImpor
           <span class="empty-state__icon" aria-hidden="true">
             <Link2 size={20} />
           </span>
-          <p class="empty-state__text">Paste a share link from tc-storage to load a VRM file.</p>
+          <p class="empty-state__text">Paste a share link from tc-storage, or use Choose a file in the sidebar to load a local model.</p>
         </div>
       )}
 
@@ -404,29 +404,33 @@ export function TcStorageImportPanel({ mistAvailable, mist, nodeId, did, onImpor
             </div>
           </div>
           {message && <p class="banner banner--info">{message}</p>}
-          <ul class="tc-import__files">
-            {folderBundle.files.map((file) => (
-              <li key={file.id} class={isVrmFile(file) ? 'tc-import__file' : 'tc-import__file tc-import__file--dim'}>
-                <div class="tc-import__file-info">
-                  <span class="tc-import__file-name truncate" title={file.name}>
-                    {file.name}
-                  </span>
-                  <span class="tc-import__file-meta">
-                    {formatBytes(file.size)}
-                    {!isVrmFile(file) && ' · not a VRM'}
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  class="btn btn--sm tc-import__file-action"
-                  disabled={busyFileId === file.id}
-                  onClick={() => void loadFolderFile(file)}
-                >
-                  {busyFileId === file.id ? 'Loading...' : importedFileId === file.id ? 'Imported' : 'Load'}
-                </button>
-              </li>
-            ))}
-          </ul>
+          {folderBundle.files.length === 0 ? (
+            <p class="empty-state__text">This folder has no files. Use Choose a file in the sidebar to load a local model.</p>
+          ) : (
+            <ul class="tc-import__files">
+              {folderBundle.files.map((file) => (
+                <li key={file.id} class={isVrmFile(file) ? 'tc-import__file' : 'tc-import__file tc-import__file--dim'}>
+                  <div class="tc-import__file-info">
+                    <span class="tc-import__file-name truncate" title={file.name}>
+                      {file.name}
+                    </span>
+                    <span class="tc-import__file-meta">
+                      {formatBytes(file.size)}
+                      {!isVrmFile(file) && ' · not a VRM'}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    class="btn btn--sm tc-import__file-action"
+                    disabled={busyFileId === file.id}
+                    onClick={() => void loadFolderFile(file)}
+                  >
+                    {busyFileId === file.id ? 'Loading...' : importedFileId === file.id ? 'Imported' : 'Load'}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       )}
     </div>

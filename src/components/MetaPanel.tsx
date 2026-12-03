@@ -14,7 +14,7 @@ export function MetaPanel({ meta }: MetaPanelProps): JSX.Element {
         <span class="empty-state__icon" aria-hidden="true">
           <Box size={22} />
         </span>
-        <p class="empty-state__text">Load a model to see its metadata</p>
+        <p class="empty-state__text">Drop a .vrm or .glb file in the sidebar, or use Choose a file to see its metadata.</p>
       </div>
     )
   }

@@ -17,7 +17,7 @@ export function ExpressionPanel({ expressionNames, weights, onChange, autoBlink,
         <span class="empty-state__icon" aria-hidden="true">
           <SlidersHorizontal size={22} />
         </span>
-        <p class="empty-state__text">Load a model to see expression sliders</p>
+        <p class="empty-state__text">Drop a .vrm with expressions in the sidebar, or use Choose a file to see its sliders.</p>
       </div>
     )
   }
