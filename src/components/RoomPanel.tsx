@@ -104,7 +104,7 @@ export function RoomPanel({ mistAvailable, roomId, connected, peers, lastSenderP
       </button>
       <p class="room-panel__hint">
         <Info size={14} aria-hidden="true" />
-        <span>You will receive models shared into this room. Nothing on this device is sent back.</span>
+        <span>Joining uses a peer-to-peer connection to receive shared models. Local models stay on your device.</span>
       </p>
     </form>
   )

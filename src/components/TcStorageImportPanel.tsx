@@ -269,6 +269,9 @@ export function TcStorageImportPanel({ mistAvailable, mist, nodeId, did, onImpor
 
   return (
     <div class="tc-import">
+      <p class="empty-state__text">
+        Share links use a network connection. Use Choose a file in the sidebar to open a local model or import an exported bundle on your device.
+      </p>
       <form
         class="tc-import__form"
         onSubmit={(event: JSX.TargetedEvent<HTMLFormElement>) => {
@@ -293,15 +296,6 @@ export function TcStorageImportPanel({ mistAvailable, mist, nodeId, did, onImpor
           Import
         </button>
       </form>
-
-      {phase === 'idle' && (
-        <div class="empty-state">
-          <span class="empty-state__icon" aria-hidden="true">
-            <Link2 size={20} />
-          </span>
-          <p class="empty-state__text">Paste a share link from tc-storage, or use Choose a file in the sidebar to load a local model.</p>
-        </div>
-      )}
 
       {phase === 'error' && message && (
         <p class="banner banner--error" role="alert">

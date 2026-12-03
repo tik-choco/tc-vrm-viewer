@@ -57,5 +57,5 @@ test('the share import panel offers both share-link and local-file guidance', ()
     did: undefined,
     onImportFile: async () => {},
   }))
-  assert.match(html, /Paste a share link from tc-storage, or use Choose a file in the sidebar to load a local model\./)
+  assert.match(html, /Share links use a network connection\. Use Choose a file in the sidebar to open a local model or import an exported bundle on your device\./)
 })
