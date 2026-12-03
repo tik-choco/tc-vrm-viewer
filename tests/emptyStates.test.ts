@@ -73,10 +73,17 @@ test('the metadata panel explains how to load a model', () => {
   assert.match(html, /Drop a \.vrm or \.glb file in the sidebar, or use Choose a file to see its metadata\./)
 })
 
-test('the animation panel explains how to load a model when none is loaded', () => {
-  const props = { isPlaying: false, hasModel: false, onLoadFile: noop, onTogglePlaying: noop, onClear: noop }
-  assert.match(renderToString(h(AnimationPanel, props)), /use Choose a file to load a model for animation\./)
-  assert.match(renderToString(h(AnimationPanel, { ...props, animationName: 'Walk' })), /use Choose a file to play this animation\./)
+test('the animation panel offers a sample avatar with or without an animation selected', () => {
+  const props = {
+    isPlaying: false, hasModel: false, sampleLoading: false,
+    onTrySample: noop, onLoadFile: noop, onTogglePlaying: noop, onClear: noop,
+  }
+  assert.match(renderToString(h(AnimationPanel, props)), /<button [^>]*type="button">Try a sample avatar<\/button>/)
+  const queued = renderToString(h(AnimationPanel, { ...props, animationName: 'Walk' }))
+  assert.match(queued, />Walk<\/span>/)
+  assert.match(queued, /<button [^>]*type="button">Try a sample avatar<\/button>/)
+  assert.match(renderToString(h(AnimationPanel, { ...props, sampleLoading: true })), /disabled>Loading sample avatar…/)
+  assert.doesNotMatch(renderToString(h(AnimationPanel, { ...props, hasModel: true })), /Try a sample avatar/)
 })
 
 test('the share import panel offers both share-link and local-file guidance', () => {

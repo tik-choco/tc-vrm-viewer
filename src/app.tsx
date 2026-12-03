@@ -546,6 +546,8 @@ export function App(): JSX.Element {
               animationName={animationName}
               isPlaying={animationPlaying}
               hasModel={currentModelRef.current?.kind === 'vrm'}
+              sampleLoading={sampleLoading}
+              onTrySample={handleTrySample}
               onLoadFile={handleLoadAnimationFile}
               onTogglePlaying={handleToggleAnimationPlaying}
               onClear={handleClearAnimation}
