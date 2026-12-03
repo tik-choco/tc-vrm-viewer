@@ -533,6 +533,7 @@ export function App(): JSX.Element {
           {tab === 'meta' && <MetaPanel meta={meta} />}
           {tab === 'expressions' && (
             <ExpressionPanel
+              hasModel={currentModelRef.current !== undefined}
               expressionNames={expressionNames}
               weights={weights}
               onChange={handleExpressionChange}

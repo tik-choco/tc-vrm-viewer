@@ -3,6 +3,7 @@ import './ExpressionPanel.css'
 import { SlidersHorizontal } from 'lucide-preact'
 
 type ExpressionPanelProps = {
+  hasModel: boolean
   expressionNames: string[]
   weights: Record<string, number>
   onChange: (name: string, weight: number) => void
@@ -10,14 +11,18 @@ type ExpressionPanelProps = {
   onToggleAutoBlink: (enabled: boolean) => void
 }
 
-export function ExpressionPanel({ expressionNames, weights, onChange, autoBlink, onToggleAutoBlink }: ExpressionPanelProps): JSX.Element {
+export function ExpressionPanel({ hasModel, expressionNames, weights, onChange, autoBlink, onToggleAutoBlink }: ExpressionPanelProps): JSX.Element {
   if (expressionNames.length === 0) {
     return (
       <div class="empty-state">
         <span class="empty-state__icon" aria-hidden="true">
           <SlidersHorizontal size={22} />
         </span>
-        <p class="empty-state__text">Drop a .vrm with expressions in the sidebar, or use Choose a file to see its sliders.</p>
+        <p class="empty-state__text">
+          {hasModel
+            ? 'This model has no adjustable facial expressions, so no sliders are available.'
+            : 'Drop a .vrm with expressions in the sidebar, or use Choose a file to see its sliders.'}
+        </p>
       </div>
     )
   }

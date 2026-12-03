@@ -27,15 +27,45 @@ test('an empty model library points to the file picker', () => {
   assert.match(html, /No saved models yet\. Drop a \.vrm or \.glb file in the sidebar, or use Choose a file\./)
 })
 
-test('the expression panel explains how to load a model with expressions', () => {
-  const html = renderToString(h(ExpressionPanel, {
-    expressionNames: [],
-    weights: {},
-    onChange: noop,
-    autoBlink: false,
-    onToggleAutoBlink: noop,
-  }))
+const expressionProps = {
+  hasModel: false,
+  expressionNames: [],
+  weights: {},
+  onChange: noop,
+  autoBlink: false,
+  onToggleAutoBlink: noop,
+}
+
+test('the expression panel explains how to load a model when none is loaded', () => {
+  const html = renderToString(h(ExpressionPanel, expressionProps))
   assert.match(html, /Drop a \.vrm with expressions in the sidebar, or use Choose a file to see its sliders\./)
+})
+
+test('the expression panel explains why a loaded model has no sliders', () => {
+  const html = renderToString(h(ExpressionPanel, { ...expressionProps, hasModel: true }))
+  assert.match(html, /This model has no adjustable facial expressions, so no sliders are available\./)
+  assert.doesNotMatch(html, /Choose a file|type="range"/)
+})
+
+test('the expression panel renders sliders that send numeric weight changes', () => {
+  const changes: [string, number][] = []
+  const panel = ExpressionPanel({
+    ...expressionProps,
+    hasModel: true,
+    expressionNames: ['happy'],
+    weights: { happy: 0.25 },
+    onChange: (name, weight) => changes.push([name, weight]),
+  })
+  const html = renderToString(panel)
+  assert.match(html, /happy/)
+  assert.match(html, /25%/)
+  assert.match(html, /type="range"[^>]*value="0\.25"/)
+
+  const [, list] = panel.props.children
+  const [row] = list.props.children
+  const [, slider] = row.props.children
+  slider.props.onInput({ currentTarget: { value: '0.75' } })
+  assert.deepEqual(changes, [['happy', 0.75]])
 })
 
 test('the metadata panel explains how to load a model', () => {
