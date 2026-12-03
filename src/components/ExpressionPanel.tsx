@@ -44,6 +44,16 @@ export function ExpressionPanel({ copy = firstUseCopy.en, hasModel, expressionNa
           </span>
         </span>
       </label>
+      <button
+        type="button"
+        class="btn btn--sm"
+        disabled={expressionNames.every((name) => (weights[name] ?? 0) === 0)}
+        onClick={() => {
+          for (const name of expressionNames) onChange(name, 0)
+        }}
+      >
+        {copy.resetExpressions}
+      </button>
       <div class="expression-panel__list">
         {expressionNames.map((name) => (
           <label key={name} class="expression-panel__row">

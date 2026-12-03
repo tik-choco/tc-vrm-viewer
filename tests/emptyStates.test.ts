@@ -93,11 +93,37 @@ test('the expression panel renders sliders that send numeric weight changes', ()
   assert.match(html, /25%/)
   assert.match(html, /type="range"[^>]*value="0\.25"/)
 
-  const [, list] = panel.props.children
+  const [, , list] = panel.props.children
   const [row] = list.props.children
   const [, slider] = row.props.children
   slider.props.onInput({ currentTarget: { value: '0.75' } })
   assert.deepEqual(changes, [['happy', 0.75]])
+})
+
+test('the expression panel resets every slider with one click', () => {
+  const changes: [string, number][] = []
+  const panel = ExpressionPanel({
+    ...expressionProps,
+    hasModel: true,
+    expressionNames: ['happy', 'sad', 'angry'],
+    weights: { happy: 0.25, sad: 0.5, angry: 0 },
+    onChange: (name, weight) => changes.push([name, weight]),
+  })
+  assert.match(renderToString(panel), /<button type="button" class="btn btn--sm">Reset expressions<\/button>/)
+
+  const [, reset] = panel.props.children
+  reset.props.onClick()
+  assert.deepEqual(changes, [['happy', 0], ['sad', 0], ['angry', 0]])
+})
+
+test('the expression panel disables reset when all sliders are at zero', () => {
+  const html = renderToString(h(ExpressionPanel, {
+    ...expressionProps,
+    hasModel: true,
+    expressionNames: ['happy', 'sad'],
+    weights: { happy: 0 },
+  }))
+  assert.match(html, /<button [^>]* disabled>Reset expressions<\/button>/)
 })
 
 test('the metadata panel explains how to load a model', () => {
