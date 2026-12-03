@@ -1,20 +1,22 @@
+import { firstUseCopy, type FirstUseCopy } from '../firstUseCopy.js'
 import type { JSX } from 'preact'
 import './MetaPanel.css'
 import { Box } from 'lucide-preact'
 import type { VrmMeta } from '../viewer/vrmLoader.js'
 
 type MetaPanelProps = {
+  copy?: FirstUseCopy
   meta?: VrmMeta
 }
 
-export function MetaPanel({ meta }: MetaPanelProps): JSX.Element {
+export function MetaPanel({ copy = firstUseCopy.en, meta }: MetaPanelProps): JSX.Element {
   if (!meta) {
     return (
       <div class="empty-state">
         <span class="empty-state__icon" aria-hidden="true">
           <Box size={22} />
         </span>
-        <p class="empty-state__text">Drop a .vrm or .glb file in the sidebar, or use Choose a file to see its metadata.</p>
+        <p class="empty-state__text">{copy.metaEmpty}</p>
       </div>
     )
   }

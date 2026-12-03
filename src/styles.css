@@ -503,6 +503,27 @@ a {
   gap: var(--space-2);
 }
 
+.language-select {
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-s);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.8rem;
+}
+
+@media (max-width: 440px) {
+  .app-shell {
+    grid-template-rows: auto 1fr;
+  }
+
+  .app-bar {
+    flex-wrap: wrap;
+    padding-block: var(--space-2);
+  }
+}
+
 /* Icon button (theme toggle, external links) */
 .icon-button {
   display: inline-grid;

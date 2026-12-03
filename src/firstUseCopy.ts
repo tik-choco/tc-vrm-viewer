@@ -1,0 +1,133 @@
+export const languageNames = { en: 'English', ja: '日本語', 'zh-Hans': '简体中文' }
+export type Language = keyof typeof languageNames
+
+const english = {
+  language: 'Language',
+  subtitle: 'Private, in-browser VRM avatar viewer',
+  panels: 'Panels',
+  meta: 'Model Details',
+  expressions: 'Facial Expressions',
+  animation: 'Animation',
+  p2p: 'P2P',
+  profile: 'Profile',
+  import: 'Storage',
+  trySample: 'Try a sample avatar',
+  sampleLoading: 'Loading sample avatar…',
+  viewerEmpty: 'Drop a .vrm or .glb file, or pick one from your library to begin',
+  dropModel: 'Drop a model here',
+  modelFormats: '.vrm, .glb, or bundle JSON',
+  chooseModel: 'Choose a file',
+  library: 'Library',
+  libraryEmpty: 'No saved models yet. Drop a .vrm or .glb file in the sidebar, or use Choose a file.',
+  metaEmpty: 'Drop a .vrm or .glb file in the sidebar, or use Choose a file to see its metadata.',
+  expressionsEmpty: 'Drop a .vrm with expressions in the sidebar, or use Choose a file to see its sliders.',
+  noExpressions: 'This model has no adjustable facial expressions, so no sliders are available.',
+  animationEmpty: 'Start with the sample avatar or upload your own .vrm avatar in the sidebar. A .vrma file adds optional motion.',
+  chooseAnimation: 'Load a .vrma animation',
+  replaceAnimation: 'Load another animation',
+  playSample: 'Play sample animation',
+  animationNeedsAvatar: 'Try the sample avatar or upload a .vrm file to play this animation.',
+  storageGuidance: 'Share links use a network connection. Use Choose a file in the sidebar to open a local model or import an exported bundle on your device.',
+  libraryFailed: 'Failed to load the library',
+  sampleFailed: 'Failed to load the sample avatar',
+  modelFailed: 'Failed to load the model file',
+  importFailed: 'Failed to import {file}',
+  animationFailed: 'Failed to load animation {file}',
+}
+
+export type FirstUseCopy = typeof english
+
+export const firstUseCopy: Record<Language, FirstUseCopy> = {
+  en: english,
+  ja: {
+    language: '言語',
+    subtitle: 'ブラウザーで使えるプライベートなVRMアバタービューアー',
+    panels: 'パネル',
+    meta: 'モデル詳細',
+    expressions: '表情',
+    animation: 'アニメーション',
+    p2p: 'P2P',
+    profile: 'プロフィール',
+    import: 'ストレージ',
+    trySample: 'サンプルアバターを試す',
+    sampleLoading: 'サンプルアバターを読み込み中…',
+    viewerEmpty: '.vrm または .glb をドロップするか、ライブラリからモデルを選んでください',
+    dropModel: 'モデルをここにドロップ',
+    modelFormats: '.vrm、.glb、またはバンドル JSON',
+    chooseModel: 'モデルファイルを選択',
+    library: 'ライブラリ',
+    libraryEmpty: '保存済みのモデルはありません。サイドバーに .vrm または .glb をドロップするか、「モデルファイルを選択」を使ってください。',
+    metaEmpty: 'モデル情報を表示するには、サイドバーに .vrm または .glb をドロップするか、「モデルファイルを選択」を使ってください。',
+    expressionsEmpty: '表情を調整するには、表情付きの .vrm をサイドバーにドロップするか、「モデルファイルを選択」を使ってください。',
+    noExpressions: 'このモデルには調整できる表情がありません。',
+    animationEmpty: 'サンプルアバターを試すか、サイドバーから自分の .vrm アバターを読み込んでください。動きを付けるには .vrma ファイルを追加できます。',
+    chooseAnimation: '.vrma アニメーションを読み込む',
+    replaceAnimation: '別のアニメーションを読み込む',
+    playSample: 'サンプルアニメーションを再生',
+    animationNeedsAvatar: 'このアニメーションを再生するには、サンプルアバターを試すか .vrm ファイルを読み込んでください。',
+    storageGuidance: '共有リンクにはネットワーク接続が必要です。端末上のモデルやエクスポート済みのバンドルを開くには、サイドバーの「モデルファイルを選択」を使ってください。',
+    libraryFailed: 'ライブラリを読み込めませんでした',
+    sampleFailed: 'サンプルアバターを読み込めませんでした',
+    modelFailed: 'モデルファイルを読み込めませんでした',
+    importFailed: '{file} をインポートできませんでした',
+    animationFailed: 'アニメーション {file} を読み込めませんでした',
+  },
+  'zh-Hans': {
+    language: '语言',
+    subtitle: '在浏览器中使用的私密 VRM 虚拟形象查看器',
+    panels: '面板',
+    meta: '模型详情',
+    expressions: '面部表情',
+    animation: '动画',
+    p2p: 'P2P',
+    profile: '个人资料',
+    import: '存储',
+    trySample: '试用示例虚拟形象',
+    sampleLoading: '正在加载示例虚拟形象…',
+    viewerEmpty: '拖放 .vrm 或 .glb 文件，或从模型库中选择一个模型即可开始',
+    dropModel: '将模型拖放到此处',
+    modelFormats: '.vrm、.glb 或 JSON 文件包',
+    chooseModel: '选择模型文件',
+    library: '模型库',
+    libraryEmpty: '还没有保存的模型。请将 .vrm 或 .glb 文件拖到侧边栏，或点击“选择模型文件”。',
+    metaEmpty: '将 .vrm 或 .glb 文件拖到侧边栏，或点击“选择模型文件”查看模型信息。',
+    expressionsEmpty: '将带有表情的 .vrm 文件拖到侧边栏，或点击“选择模型文件”显示表情滑块。',
+    noExpressions: '此模型没有可调节的面部表情。',
+    animationEmpty: '试用示例虚拟形象，或在侧边栏上传自己的 .vrm 虚拟形象。也可以添加 .vrma 文件来播放动作。',
+    chooseAnimation: '加载 .vrma 动画',
+    replaceAnimation: '加载其他动画',
+    playSample: '播放示例动画',
+    animationNeedsAvatar: '试用示例虚拟形象或上传 .vrm 文件后，即可播放此动画。',
+    storageGuidance: '打开分享链接需要网络连接。要打开本地模型或导入已导出的文件包，请点击侧边栏中的“选择模型文件”。',
+    libraryFailed: '无法加载模型库',
+    sampleFailed: '无法加载示例虚拟形象',
+    modelFailed: '无法加载模型文件',
+    importFailed: '无法导入 {file}',
+    animationFailed: '无法加载动画 {file}',
+  },
+}
+
+export const LANGUAGE_STORAGE_KEY = 'tcvrm-language'
+
+export function resolveLanguage(preferences: readonly string[], stored: string | null): Language {
+  if (stored === 'en' || stored === 'ja' || stored === 'zh-Hans') return stored
+  for (const preference of preferences) {
+    const [language, scriptOrRegion, region] = preference.toLowerCase().split('-')
+    if (language === 'en' || language === 'ja') return language
+    if (language === 'zh' && (
+      !scriptOrRegion || scriptOrRegion === 'hans' ||
+      (!region && (scriptOrRegion === 'cn' || scriptOrRegion === 'sg'))
+    )) return 'zh-Hans'
+  }
+  return 'en'
+}
+
+export function getInitialLanguage(): Language {
+  let stored = null
+  try {
+    stored = localStorage.getItem(LANGUAGE_STORAGE_KEY)
+  } catch {
+    // Browser preferences still work when storage is unavailable.
+  }
+  return resolveLanguage(navigator.languages, stored)
+}

@@ -1,8 +1,10 @@
+import { firstUseCopy, type FirstUseCopy } from '../firstUseCopy.js'
 import type { JSX } from 'preact'
 import './ExpressionPanel.css'
 import { SlidersHorizontal } from 'lucide-preact'
 
 type ExpressionPanelProps = {
+  copy?: FirstUseCopy
   hasModel: boolean
   expressionNames: string[]
   weights: Record<string, number>
@@ -11,7 +13,7 @@ type ExpressionPanelProps = {
   onToggleAutoBlink: (enabled: boolean) => void
 }
 
-export function ExpressionPanel({ hasModel, expressionNames, weights, onChange, autoBlink, onToggleAutoBlink }: ExpressionPanelProps): JSX.Element {
+export function ExpressionPanel({ copy = firstUseCopy.en, hasModel, expressionNames, weights, onChange, autoBlink, onToggleAutoBlink }: ExpressionPanelProps): JSX.Element {
   if (expressionNames.length === 0) {
     return (
       <div class="empty-state">
@@ -20,8 +22,8 @@ export function ExpressionPanel({ hasModel, expressionNames, weights, onChange, 
         </span>
         <p class="empty-state__text">
           {hasModel
-            ? 'This model has no adjustable facial expressions, so no sliders are available.'
-            : 'Drop a .vrm with expressions in the sidebar, or use Choose a file to see its sliders.'}
+            ? copy.noExpressions
+            : copy.expressionsEmpty}
         </p>
       </div>
     )

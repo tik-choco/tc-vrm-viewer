@@ -3,6 +3,7 @@ import { register } from 'node:module'
 import test from 'node:test'
 import { h } from 'preact'
 import { renderToString } from 'preact-render-to-string'
+import { firstUseCopy, resolveLanguage } from '../src/firstUseCopy.js'
 
 register('../../tests/ignoreCss.mjs', import.meta.url)
 
@@ -12,15 +13,46 @@ const [
   { MetaPanel },
   { AnimationPanel },
   { TcStorageImportPanel },
+  { DropZone },
 ] = await Promise.all([
   import('../src/components/ModelLibrary.js'),
   import('../src/components/ExpressionPanel.js'),
   import('../src/components/MetaPanel.js'),
   import('../src/components/AnimationPanel.js'),
   import('../src/components/TcStorageImportPanel.js'),
+  import('../src/components/DropZone.js'),
 ])
 
 const noop = () => {}
+
+test('the viewer prefers the saved language, then a supported browser language', () => {
+  assert.equal(resolveLanguage(['en-US'], null), 'en')
+  assert.equal(resolveLanguage(['fr-FR', 'ja-JP'], null), 'ja')
+  assert.equal(resolveLanguage(['zh-CN', 'en-US'], null), 'zh-Hans')
+  assert.equal(resolveLanguage(['zh-Hans-CN'], null), 'zh-Hans')
+  assert.equal(resolveLanguage(['zh-TW', 'ja-JP'], null), 'ja')
+  assert.equal(resolveLanguage(['fr-FR'], 'invalid'), 'en')
+  assert.equal(resolveLanguage(['ja-JP'], 'en'), 'en')
+})
+
+test('Japanese and Simplified Chinese render distinct model and animation pickers', () => {
+  for (const [locale, modelLabel, animationLabel, sampleLabel] of [
+    ['ja', 'モデルファイルを選択', '.vrma アニメーションを読み込む', 'サンプルアバターを試す'],
+    ['zh-Hans', '选择模型文件', '加载 .vrma 动画', '试用示例虚拟形象'],
+  ] as const) {
+    const copy = firstUseCopy[locale]
+    const model = renderToString(h(DropZone, { copy, onFiles: noop }))
+    assert.ok(model.includes(modelLabel))
+    assert.match(model, /accept="\.vrm,\.glb,\.json"/)
+    const animation = renderToString(h(AnimationPanel, {
+      copy, isPlaying: false, hasModel: false, sampleLoading: false,
+      onTrySample: noop, onPlaySample: noop, onLoadFile: noop, onTogglePlaying: noop, onClear: noop,
+    }))
+    assert.ok(animation.includes(animationLabel))
+    assert.ok(animation.includes(sampleLabel))
+    assert.match(animation, /accept="\.vrma"/)
+  }
+})
 
 test('an empty model library points to the file picker', () => {
   const html = renderToString(h(ModelLibrary, { models: [], onSelect: noop, onRemove: noop }))

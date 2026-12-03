@@ -1,3 +1,4 @@
+import { firstUseCopy, type FirstUseCopy } from '../firstUseCopy.js'
 import { useEffect, useRef, useState } from 'preact/hooks'
 import type { JSX } from 'preact'
 import './TcStorageImportPanel.css'
@@ -27,6 +28,7 @@ type RequestEntry = {
 }
 
 type TcStorageImportPanelProps = {
+  copy?: FirstUseCopy
   mistAvailable: boolean
   mist: MistModule | undefined
   nodeId: string
@@ -34,7 +36,7 @@ type TcStorageImportPanelProps = {
   onImportFile: (file: FileRecord) => Promise<void>
 }
 
-export function TcStorageImportPanel({ mistAvailable, mist, nodeId, did, onImportFile }: TcStorageImportPanelProps): JSX.Element {
+export function TcStorageImportPanel({ copy = firstUseCopy.en, mistAvailable, mist, nodeId, did, onImportFile }: TcStorageImportPanelProps): JSX.Element {
   const [linkInput, setLinkInput] = useState('')
   const [share, setShare] = useState<PendingShare | undefined>(undefined)
   const [phase, setPhase] = useState<Phase>('idle')
@@ -270,7 +272,7 @@ export function TcStorageImportPanel({ mistAvailable, mist, nodeId, did, onImpor
   return (
     <div class="tc-import">
       <p class="empty-state__text">
-        Share links use a network connection. Use Choose a file in the sidebar to open a local model or import an exported bundle on your device.
+        {copy.storageGuidance}
       </p>
       <form
         class="tc-import__form"

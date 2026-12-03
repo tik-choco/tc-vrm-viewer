@@ -1,3 +1,4 @@
+import { firstUseCopy, type FirstUseCopy } from '../firstUseCopy.js'
 import type { JSX } from 'preact'
 import './ModelLibrary.css'
 import { Boxes, X } from 'lucide-preact'
@@ -5,17 +6,18 @@ import type { FileRecord } from '../storage/domain.js'
 import { formatBytes } from '../storage/domain.js'
 
 type ModelLibraryProps = {
+  copy?: FirstUseCopy
   models: FileRecord[]
   selectedId?: string
   onSelect: (model: FileRecord) => void
   onRemove: (model: FileRecord) => void
 }
 
-export function ModelLibrary({ models, selectedId, onSelect, onRemove }: ModelLibraryProps): JSX.Element {
+export function ModelLibrary({ copy = firstUseCopy.en, models, selectedId, onSelect, onRemove }: ModelLibraryProps): JSX.Element {
   return (
     <section class="model-library">
       <h3 class="section-heading">
-        Library
+        {copy.library}
         <span class="section-heading__count">{models.length}</span>
       </h3>
       {models.length === 0 ? (
@@ -23,7 +25,7 @@ export function ModelLibrary({ models, selectedId, onSelect, onRemove }: ModelLi
           <span class="empty-state__icon" aria-hidden="true">
             <Boxes size={22} />
           </span>
-          <p class="empty-state__text">No saved models yet. Drop a .vrm or .glb file in the sidebar, or use Choose a file.</p>
+          <p class="empty-state__text">{copy.libraryEmpty}</p>
         </div>
       ) : (
         <ul class="model-library__list">

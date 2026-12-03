@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks'
 import type { JSX } from 'preact'
 import { Box, FileText, Film, FolderDown, Info, Monitor, Moon, Smile, Sun, User, Wifi } from 'lucide-preact'
 import type { VRM } from '@pixiv/three-vrm'
+import { firstUseCopy, getInitialLanguage, languageNames, LANGUAGE_STORAGE_KEY, type Language } from './firstUseCopy.js'
 import { DropZone } from './components/DropZone.js'
 import { ModelLibrary } from './components/ModelLibrary.js'
 import { ExpressionPanel } from './components/ExpressionPanel.js'
@@ -26,14 +27,16 @@ import { getEffectiveProfile, loadSharedProfile, saveSharedProfile, type SharedP
 
 type Tab = 'meta' | 'expressions' | 'animation' | 'p2p' | 'profile' | 'import'
 
-const TABS: { id: Tab; label: string; icon: typeof Info }[] = [
-  { id: 'meta', label: 'Model Details', icon: Info },
-  { id: 'expressions', label: 'Facial Expressions', icon: Smile },
-  { id: 'animation', label: 'Animation', icon: Film },
-  { id: 'p2p', label: 'P2P', icon: Wifi },
-  { id: 'profile', label: 'Profile', icon: User },
-  { id: 'import', label: 'Storage', icon: FolderDown },
+const TABS: { id: Tab; icon: typeof Info }[] = [
+  { id: 'meta', icon: Info },
+  { id: 'expressions', icon: Smile },
+  { id: 'animation', icon: Film },
+  { id: 'p2p', icon: Wifi },
+  { id: 'profile', icon: User },
+  { id: 'import', icon: FolderDown },
 ]
+
+type FileError = 'libraryFailed' | 'sampleFailed' | 'modelFailed' | 'importFailed' | 'animationFailed'
 
 const LAST_MODEL_STORAGE_KEY = 'tcvrm-last-model-id'
 
@@ -109,7 +112,22 @@ export function App(): JSX.Element {
   const [animationName, setAnimationName] = useState<string | undefined>(undefined)
   const [animationPlaying, setAnimationPlaying] = useState(false)
   const [tab, setTab] = useState<Tab>('meta')
-  const [error, setError] = useState<string | undefined>(undefined)
+  const [error, setError] = useState<string | { key: FileError; file?: string }>()
+  const [language, setLanguage] = useState(getInitialLanguage)
+  const copy = firstUseCopy[language]
+
+  useEffect(() => {
+    document.documentElement.lang = language
+  }, [language])
+
+  const changeLanguage = (next: Language) => {
+    setLanguage(next)
+    try {
+      localStorage.setItem(LANGUAGE_STORAGE_KEY, next)
+    } catch {
+      // The current language still applies when storage is unavailable.
+    }
+  }
 
   const [mistAvailable, setMistAvailable] = useState(false)
   const [roomId, setRoomId] = useState('')
@@ -176,7 +194,7 @@ export function App(): JSX.Element {
         const restoreTarget = loaded.find((model) => model.id === lastId) ?? loaded[0]
         handleSelectModel(restoreTarget)
       })
-      .catch(() => setError('Failed to load the library'))
+      .catch(() => setError({ key: 'libraryFailed' }))
   }, [])
 
   useEffect(() => {
@@ -266,7 +284,7 @@ export function App(): JSX.Element {
       setError(undefined)
     } catch {
       if (viewerRef.current === viewer && modelLoadIdRef.current === loadId) {
-        setError(source instanceof URL ? 'Failed to load the sample avatar' : 'Failed to load the model file')
+        setError({ key: source instanceof URL ? 'sampleFailed' : 'modelFailed' })
       }
     }
   }
@@ -304,7 +322,7 @@ export function App(): JSX.Element {
           await showModel(bytes, record.name)
         }
       } catch {
-        setError(`Failed to import ${file.name}`)
+        setError({ key: 'importFailed', file: file.name })
       }
     }
   }
@@ -367,7 +385,7 @@ export function App(): JSX.Element {
       const animation = await loadVrmAnimationFromBytes(bytes)
       selectAnimation(file.name, animation)
     } catch {
-      setError(`Failed to load animation ${file.name}`)
+      setError({ key: 'animationFailed', file: file.name })
     }
   }
 
@@ -440,11 +458,21 @@ export function App(): JSX.Element {
           </span>
           <div>
             <div class="app-bar__title">TC Avatar</div>
-            <div class="app-bar__subtitle">Private, in-browser VRM avatar viewer</div>
+            <div class="app-bar__subtitle">{copy.subtitle}</div>
           </div>
         </div>
         <div class="app-bar__spacer" />
         <div class="app-bar__actions">
+          <select
+            class="language-select"
+            aria-label={copy.language}
+            value={language}
+            onChange={(event) => changeLanguage(event.currentTarget.value as Language)}
+          >
+            {Object.entries(languageNames).map(([id, name]) => (
+              <option key={id} value={id} lang={id}>{name}</option>
+            ))}
+          </select>
           <div class="theme-switch" role="group" aria-label="Theme">
             <button
               type="button"
@@ -500,13 +528,13 @@ export function App(): JSX.Element {
       </header>
       <div class="app-body">
         <aside class="sidebar">
-          <DropZone onFiles={handleFiles} />
+          <DropZone copy={copy} onFiles={handleFiles} />
           {error && (
             <p class="banner banner--error" role="alert">
-              {error}
+              {typeof error === 'string' ? error : copy[error.key].replace('{file}', () => error.file ?? '')}
             </p>
           )}
-          <ModelLibrary models={models} selectedId={selectedId} onSelect={handleSelectModel} onRemove={handleRemoveModel} />
+          <ModelLibrary copy={copy} models={models} selectedId={selectedId} onSelect={handleSelectModel} onRemove={handleRemoveModel} />
         </aside>
         <main class="viewer-host" ref={canvasHostRef}>
           {meta ? (
@@ -517,15 +545,15 @@ export function App(): JSX.Element {
           ) : (
             <div class="viewer-hint">
               <button class="btn btn--primary btn--sm" type="button" onClick={handleTrySample} disabled={sampleLoading}>
-                {sampleLoading ? 'Loading sample avatar…' : 'Try a sample avatar'}
+                {sampleLoading ? copy.sampleLoading : copy.trySample}
               </button>
-              <span>Drop a .vrm or .glb file, or pick one from your library to begin</span>
+              <span>{copy.viewerEmpty}</span>
             </div>
           )}
         </main>
       <aside class="side-panel">
-        <nav class="side-panel__tabs" role="tablist" aria-label="Panels">
-          {TABS.map(({ id, label, icon: Icon }) => (
+        <nav class="side-panel__tabs" role="tablist" aria-label={copy.panels}>
+          {TABS.map(({ id, icon: Icon }) => (
             <button
               key={id}
               type="button"
@@ -534,14 +562,15 @@ export function App(): JSX.Element {
               onClick={() => setTab(id)}
             >
               <Icon size={14} aria-hidden="true" />
-              <span>{label}</span>
+              <span>{copy[id]}</span>
             </button>
           ))}
         </nav>
         <div class="side-panel__content anim-in" key={tab}>
-          {tab === 'meta' && <MetaPanel meta={meta} />}
+          {tab === 'meta' && <MetaPanel copy={copy} meta={meta} />}
           {tab === 'expressions' && (
             <ExpressionPanel
+              copy={copy}
               hasModel={currentModelRef.current !== undefined}
               expressionNames={expressionNames}
               weights={weights}
@@ -552,6 +581,7 @@ export function App(): JSX.Element {
           )}
           {tab === 'animation' && (
             <AnimationPanel
+              copy={copy}
               animationName={animationName}
               isPlaying={animationPlaying}
               hasModel={currentModelRef.current?.kind === 'vrm'}
@@ -579,6 +609,7 @@ export function App(): JSX.Element {
           )}
           {tab === 'import' && (
             <TcStorageImportPanel
+              copy={copy}
               mistAvailable={mistAvailable}
               mist={mistRef.current}
               nodeId={nodeId}
