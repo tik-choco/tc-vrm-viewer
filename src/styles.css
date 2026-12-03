@@ -42,11 +42,11 @@
   /* Text */
   --text: #1a1d23;
   --text-muted: #5b616e;
-  --text-subtle: #8a909c;
+  --text-subtle: #626975;
   --on-primary: #ffffff;
 
   /* Brand accent (teal) */
-  --primary: #0d9488;
+  --primary: #0a6e65;
   --primary-hover: #0b8177;
   --primary-active: #0a726a;
   --primary-soft: rgba(13, 148, 136, 0.1);
@@ -116,7 +116,7 @@
 
   --text: #e8eaed;
   --text-muted: #a2a8b3;
-  --text-subtle: #757b86;
+  --text-subtle: #8e95a2;
   --on-primary: #04201d;
 
   --primary: #2dd4bf;
@@ -160,7 +160,7 @@
 
     --text: #e8eaed;
     --text-muted: #a2a8b3;
-    --text-subtle: #757b86;
+    --text-subtle: #8e95a2;
     --on-primary: #04201d;
 
     --primary: #2dd4bf;
