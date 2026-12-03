@@ -166,7 +166,9 @@ for (const matches of [true, false]) {
         renderToString(h(ModelLibrary, { copy, models: [], onSelect: noop, onRemove: noop })),
         copy.viewerEmpty,
       ].join('\n').replace(/<[^>]*>/g, ' ')
-      assert.ok(shown.includes(copy.chooseModel))
+      assert.ok(copy.viewerEmpty.includes(copy.chooseModel))
+      assert.match(copy.viewerEmpty, /tc-storage/)
+      assert.match(copy.viewerEmpty, /JSON/)
       if (matches) assert.doesNotMatch(shown, desktopWording[language])
       else assert.match(shown, desktopWording[language])
     }
@@ -177,11 +179,9 @@ for (const matches of [true, false]) {
     if (matches) {
       assert.match(dropZone, />Open a model</)
       assert.match(library, />No saved models yet\. Tap Choose a file to add a model\.</)
-      assert.equal(en.viewerEmpty, 'Tap Choose a file to open a model, or pick one from your library.')
     } else {
       assert.match(dropZone, />Drop a model here</)
       assert.match(library, />No saved models yet\. Drop a \.vrm or \.glb file in the sidebar, or use Choose a file\.</)
-      assert.equal(en.viewerEmpty, 'Drop a .vrm or .glb file, or pick one from your library to begin')
     }
   })
 }
