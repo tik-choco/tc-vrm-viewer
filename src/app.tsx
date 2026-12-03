@@ -93,6 +93,7 @@ function resolveTheme(theme: Theme): 'light' | 'dark' {
 
 export function App(): JSX.Element {
   const canvasHostRef = useRef<HTMLDivElement | null>(null)
+  const modelPickerRef = useRef<HTMLInputElement>(null)
   const viewerRef = useRef<ViewerScene | null>(null)
   const currentModelRef = useRef<LoadedModel | undefined>(undefined)
   const modelLoadIdRef = useRef(0)
@@ -311,6 +312,7 @@ export function App(): JSX.Element {
             const record = await addModelToLibrary({ name: modelFile.name, mimeType: modelFile.mimeType, size: modelFile.size, dataUrl, checksum })
             setModels((prev) => [record, ...prev])
           }
+          setError((previous) => typeof previous === 'object' && previous.key === 'importFailed' ? undefined : previous)
         } else {
           const bytes = new Uint8Array(await file.arrayBuffer())
           const dataUrl = bytesToDataUrl(bytes, 'model/gltf-binary')
@@ -449,6 +451,9 @@ export function App(): JSX.Element {
     return () => URL.revokeObjectURL(url)
   }, [effectiveProfile.avatar])
 
+  const showFileRecovery = !meta && typeof error === 'object' &&
+    (error.key === 'modelFailed' || error.key === 'importFailed')
+
   return (
     <div class="app-shell">
       <header class="app-bar">
@@ -535,19 +540,33 @@ export function App(): JSX.Element {
             </div>
           ) : (
             <div class="viewer-hint viewer-hint--empty">
-              <button class="btn btn--primary btn--sm" type="button" onClick={handleTrySample} disabled={sampleLoading}>
-                {sampleLoading ? copy.sampleLoading : copy.trySample}
-              </button>
+              {!showFileRecovery && (
+                <button class="btn btn--primary btn--sm" type="button" onClick={handleTrySample} disabled={sampleLoading}>
+                  {sampleLoading ? copy.sampleLoading : copy.trySample}
+                </button>
+              )}
               <span>{copy.viewerEmpty}</span>
             </div>
           )}
         </main>
         <aside class="sidebar">
-          <DropZone copy={copy} onFiles={handleFiles} />
+          <DropZone copy={copy} onFiles={handleFiles} inputRef={modelPickerRef} />
           {error && (
-            <p class="banner banner--error" role="alert">
-              {typeof error === 'string' ? error : copy[error.key].replace('{file}', () => error.file ?? '')}
-            </p>
+            <div class="banner banner--error">
+              <div role="alert">
+                {typeof error === 'string' ? error : copy[error.key].replace('{file}', () => error.file ?? '')}
+              </div>
+              {showFileRecovery && (
+                <div class="banner__actions">
+                  <button class="btn btn--sm" type="button" onClick={() => modelPickerRef.current?.click()}>
+                    {copy.chooseModel}
+                  </button>
+                  <button class="btn btn--primary btn--sm" type="button" onClick={handleTrySample} disabled={sampleLoading}>
+                    {sampleLoading ? copy.sampleLoading : copy.trySample}
+                  </button>
+                </div>
+              )}
+            </div>
           )}
           <ModelLibrary copy={copy} models={models} selectedId={selectedId} onSelect={handleSelectModel} onRemove={handleRemoveModel} />
         </aside>

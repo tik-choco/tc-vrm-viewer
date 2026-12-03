@@ -923,6 +923,13 @@ a {
   border-left: 3px solid var(--danger);
 }
 
+.banner__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.5rem;
+}
+
 .banner--info {
   background: var(--surface-2);
   color: var(--text-muted);

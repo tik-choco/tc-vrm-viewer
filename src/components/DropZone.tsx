@@ -1,15 +1,16 @@
 import { firstUseCopy, type FirstUseCopy } from '../firstUseCopy.js'
 import { useState } from 'preact/hooks'
-import type { JSX } from 'preact'
+import type { JSX, Ref } from 'preact'
 import './DropZone.css'
 import { Upload } from 'lucide-preact'
 
 type DropZoneProps = {
   copy?: FirstUseCopy
   onFiles: (files: File[]) => void
+  inputRef?: Ref<HTMLInputElement>
 }
 
-export function DropZone({ copy = firstUseCopy.en, onFiles }: DropZoneProps): JSX.Element {
+export function DropZone({ copy = firstUseCopy.en, onFiles, inputRef }: DropZoneProps): JSX.Element {
   const [isOver, setIsOver] = useState(false)
 
   const handleDrop = (event: DragEvent) => {
@@ -43,6 +44,7 @@ export function DropZone({ copy = firstUseCopy.en, onFiles }: DropZoneProps): JS
       <label class="drop-zone__picker btn btn--sm">
         {copy.chooseModel}
         <input
+          ref={inputRef}
           type="file"
           class="drop-zone__input"
           accept=".vrm,.glb,.json"
