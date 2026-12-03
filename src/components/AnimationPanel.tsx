@@ -23,6 +23,16 @@ export function AnimationPanel({ animationName, isPlaying, hasModel, sampleLoadi
 
   return (
     <div class="animation-panel anim-in">
+      {!hasModel && !animationName && (
+        <div class="empty-state">
+          <span class="empty-state__icon" aria-hidden="true">
+            <Film size={22} />
+          </span>
+          <p class="empty-state__text">
+            Start with the sample avatar or upload your own .vrm avatar in the sidebar. A .vrma file adds optional motion.
+          </p>
+        </div>
+      )}
       <label class="btn btn--sm animation-panel__picker">
         <Upload size={14} aria-hidden="true" />
         <span>{animationName ? 'Load another animation' : 'Load a .vrma animation'}</span>
@@ -53,16 +63,7 @@ export function AnimationPanel({ animationName, isPlaying, hasModel, sampleLoadi
           <Play size={14} aria-hidden="true" />
           Play sample animation
         </button>
-      ) : (
-        <div class="empty-state">
-          <span class="empty-state__icon" aria-hidden="true">
-            <Film size={22} />
-          </span>
-          <p class="empty-state__text">
-            Try the sample avatar or upload a .vrm file to preview an animation.
-          </p>
-        </div>
-      )}
+      ) : null}
 
       {animationName && !hasModel && (
         <p class="animation-panel__hint">

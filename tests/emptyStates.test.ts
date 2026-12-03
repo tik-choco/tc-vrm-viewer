@@ -78,7 +78,9 @@ test('the animation panel offers a sample avatar with or without an animation se
     isPlaying: false, hasModel: false, sampleLoading: false,
     onTrySample: noop, onPlaySample: noop, onLoadFile: noop, onTogglePlaying: noop, onClear: noop,
   }
-  assert.match(renderToString(h(AnimationPanel, props)), /<button [^>]*type="button">Try a sample avatar<\/button>/)
+  const empty = renderToString(h(AnimationPanel, props))
+  assert.match(empty, /Start with the sample avatar or upload your own \.vrm avatar in the sidebar\. A \.vrma file adds optional motion\.[\s\S]*Load a \.vrma animation/)
+  assert.match(empty, /<button [^>]*type="button">Try a sample avatar<\/button>/)
   const queued = renderToString(h(AnimationPanel, { ...props, animationName: 'Walk' }))
   assert.match(queued, />Walk<\/span>/)
   assert.match(queued, /<button [^>]*type="button">Try a sample avatar<\/button>/)
