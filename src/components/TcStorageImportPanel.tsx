@@ -70,7 +70,7 @@ export function TcStorageImportPanel({ mistAvailable, mist, nodeId, did, onImpor
     const parsed = parseShareInput(linkInput)
     if (!parsed) {
       setPhase('error')
-      setMessage('This does not look like a valid tc-storage share link.')
+      setMessage('Paste the share URL copied from tc-storage or its #tc-share=... fragment. If you have an exported .json bundle, use Choose a file in the sidebar to open it.')
       return
     }
     reset(parsed)
