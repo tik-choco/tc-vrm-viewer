@@ -131,3 +131,44 @@ export function getInitialLanguage(): Language {
   }
   return resolveLanguage(navigator.languages, stored)
 }
+
+type TouchCopy = Pick<FirstUseCopy,
+  'dropModel' | 'viewerEmpty' | 'libraryEmpty' | 'metaEmpty' |
+  'expressionsEmpty' | 'animationEmpty' | 'storageGuidance'>
+
+const touchCopy: Record<Language, TouchCopy> = {
+  en: {
+    dropModel: 'Open a model',
+    viewerEmpty: 'Tap Choose a file to open a model, or pick one from your library.',
+    libraryEmpty: 'No saved models yet. Tap Choose a file to add a model.',
+    metaEmpty: 'Tap Choose a file to open a model and see its metadata.',
+    expressionsEmpty: 'Tap Choose a file to open a .vrm with expressions and see its sliders.',
+    animationEmpty: 'Try the sample avatar or tap Choose a file to open your own .vrm avatar. A .vrma file adds optional motion.',
+    storageGuidance: 'Share links use a network connection. Tap Choose a file to open a local model or import an exported bundle on your device.',
+  },
+  ja: {
+    dropModel: 'モデルを開く',
+    viewerEmpty: '「モデルファイルを選択」をタップするか、ライブラリからモデルを選んでください。',
+    libraryEmpty: '保存済みのモデルはありません。「モデルファイルを選択」をタップしてモデルを追加してください。',
+    metaEmpty: '「モデルファイルを選択」をタップしてモデル情報を表示できます。',
+    expressionsEmpty: '「モデルファイルを選択」をタップして表情付きの .vrm を開くと、表情を調整できます。',
+    animationEmpty: 'サンプルアバターを試すか、「モデルファイルを選択」をタップして自分の .vrm アバターを開いてください。動きを付けるには .vrma ファイルを追加できます。',
+    storageGuidance: '共有リンクにはネットワーク接続が必要です。端末上のモデルやエクスポート済みのバンドルを開くには、「モデルファイルを選択」をタップしてください。',
+  },
+  'zh-Hans': {
+    dropModel: '打开模型',
+    viewerEmpty: '点按“选择模型文件”打开模型，或从模型库中选择一个模型。',
+    libraryEmpty: '还没有保存的模型。点按“选择模型文件”添加模型。',
+    metaEmpty: '点按“选择模型文件”打开模型并查看模型信息。',
+    expressionsEmpty: '点按“选择模型文件”打开带有表情的 .vrm 文件并显示表情滑块。',
+    animationEmpty: '试用示例虚拟形象，或点按“选择模型文件”打开自己的 .vrm 虚拟形象。也可以添加 .vrma 文件来播放动作。',
+    storageGuidance: '打开分享链接需要网络连接。点按“选择模型文件”即可打开本地模型或导入已导出的文件包。',
+  },
+}
+
+export function getFirstUseCopy(language: Language): FirstUseCopy {
+  const copy = firstUseCopy[language]
+  return globalThis.window?.matchMedia?.('(hover: none) and (pointer: coarse)').matches
+    ? { ...copy, ...touchCopy[language] }
+    : copy
+}

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks'
 import type { JSX } from 'preact'
 import { Box, FileText, Film, FolderDown, Info, Monitor, Moon, Smile, Sun, User, Wifi } from 'lucide-preact'
 import type { VRM } from '@pixiv/three-vrm'
-import { firstUseCopy, getInitialLanguage, languageNames, LANGUAGE_STORAGE_KEY, type Language } from './firstUseCopy.js'
+import { getFirstUseCopy, getInitialLanguage, languageNames, LANGUAGE_STORAGE_KEY, type Language } from './firstUseCopy.js'
 import { DropZone } from './components/DropZone.js'
 import { ModelLibrary } from './components/ModelLibrary.js'
 import { ExpressionPanel } from './components/ExpressionPanel.js'
@@ -114,7 +114,7 @@ export function App(): JSX.Element {
   const [tab, setTab] = useState<Tab>('meta')
   const [error, setError] = useState<string | { key: FileError; file?: string }>()
   const [language, setLanguage] = useState(getInitialLanguage)
-  const copy = firstUseCopy[language]
+  const copy = getFirstUseCopy(language)
 
   useEffect(() => {
     document.documentElement.lang = language

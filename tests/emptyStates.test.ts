@@ -3,7 +3,7 @@ import { register } from 'node:module'
 import test from 'node:test'
 import { h } from 'preact'
 import { renderToString } from 'preact-render-to-string'
-import { firstUseCopy, resolveLanguage } from '../src/firstUseCopy.js'
+import { firstUseCopy, getFirstUseCopy, resolveLanguage, type Language } from '../src/firstUseCopy.js'
 
 register('../../tests/ignoreCss.mjs', import.meta.url)
 
@@ -139,4 +139,53 @@ test('the share import panel offers both share-link and local-file guidance', ()
     onImportFile: async () => {},
   }))
   assert.match(html, /Share links use a network connection\. Use Choose a file in the sidebar to open a local model or import an exported bundle on your device\./)
+})
+
+for (const matches of [true, false]) {
+  test(`first-use guidance with coarse touch input ${matches ? 'present' : 'absent'}`, (t) => {
+    Object.defineProperty(globalThis, 'window', {
+      configurable: true,
+      value: {
+        matchMedia(query: string) {
+          assert.equal(query, '(hover: none) and (pointer: coarse)')
+          return { matches }
+        },
+      },
+    })
+    t.after(() => Reflect.deleteProperty(globalThis, 'window'))
+
+    const desktopWording: Record<Language, RegExp> = {
+      en: /\bdrop\b|\bsidebar\b/i,
+      ja: /ドロップ|サイドバー/,
+      'zh-Hans': /拖|侧边栏/,
+    }
+    for (const language of Object.keys(desktopWording) as Language[]) {
+      const copy = getFirstUseCopy(language)
+      const shown = [
+        renderToString(h(DropZone, { copy, onFiles: noop })),
+        renderToString(h(ModelLibrary, { copy, models: [], onSelect: noop, onRemove: noop })),
+        copy.viewerEmpty,
+      ].join('\n').replace(/<[^>]*>/g, ' ')
+      assert.ok(shown.includes(copy.chooseModel))
+      if (matches) assert.doesNotMatch(shown, desktopWording[language])
+      else assert.match(shown, desktopWording[language])
+    }
+
+    const en = getFirstUseCopy('en')
+    const dropZone = renderToString(h(DropZone, { copy: en, onFiles: noop }))
+    const library = renderToString(h(ModelLibrary, { copy: en, models: [], onSelect: noop, onRemove: noop }))
+    if (matches) {
+      assert.match(dropZone, />Open a model</)
+      assert.match(library, />No saved models yet\. Tap Choose a file to add a model\.</)
+      assert.equal(en.viewerEmpty, 'Tap Choose a file to open a model, or pick one from your library.')
+    } else {
+      assert.match(dropZone, />Drop a model here</)
+      assert.match(library, />No saved models yet\. Drop a \.vrm or \.glb file in the sidebar, or use Choose a file\.</)
+      assert.equal(en.viewerEmpty, 'Drop a .vrm or .glb file, or pick one from your library to begin')
+    }
+  })
+}
+
+test('first-use guidance keeps the desktop wording when matchMedia is unavailable', () => {
+  assert.equal(getFirstUseCopy('en'), firstUseCopy.en)
 })
