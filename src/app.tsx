@@ -106,6 +106,7 @@ export function App(): JSX.Element {
   const [models, setModels] = useState<FileRecord[]>([])
   const [selectedId, setSelectedId] = useState<string | undefined>(undefined)
   const [sampleLoading, setSampleLoading] = useState(false)
+  const [isSampleModel, setIsSampleModel] = useState(false)
   const [meta, setMeta] = useState<VrmMeta | undefined>(undefined)
   const [expressionNames, setExpressionNames] = useState<string[]>([])
   const [weights, setWeights] = useState<Record<string, number>>({})
@@ -113,6 +114,7 @@ export function App(): JSX.Element {
   const [animationName, setAnimationName] = useState<string | undefined>(undefined)
   const [animationPlaying, setAnimationPlaying] = useState(false)
   const [tab, setTab] = useState<Tab>('meta')
+  const expressionsTabRef = useRef<HTMLButtonElement>(null)
   const [error, setError] = useState<string | { key: FileError; file?: string }>()
   const [language, setLanguage] = useState(getInitialLanguage)
   const copy = getFirstUseCopy(language)
@@ -261,6 +263,7 @@ export function App(): JSX.Element {
       if (previous) disposeModel(previous)
       currentModelRef.current = model
       viewer.scene.add(model.scene)
+      setIsSampleModel(source instanceof URL)
       if (source instanceof URL) setSelectedId(undefined)
 
       if (model.kind === 'vrm') {
@@ -535,6 +538,14 @@ export function App(): JSX.Element {
         <main class="viewer-host" ref={canvasHostRef}>
           {meta ? (
             <div class="viewer-hint">
+              {isSampleModel && expressionNames.length > 0 && tab !== 'expressions' && (
+                <button class="btn btn--primary btn--sm" type="button" onClick={() => {
+                  setTab('expressions')
+                  expressionsTabRef.current?.focus()
+                }}>
+                  {copy.tryExpressions}
+                </button>
+              )}
               <span class="viewer-hint__mouse">Left-click and drag to orbit</span>
               <span class="viewer-hint__touch">Drag with one finger to orbit</span>
             </div>
@@ -575,6 +586,7 @@ export function App(): JSX.Element {
           {TABS.map(({ id, icon: Icon }) => (
             <button
               key={id}
+              ref={id === 'expressions' ? expressionsTabRef : undefined}
               type="button"
               role="tab"
               aria-selected={tab === id}
