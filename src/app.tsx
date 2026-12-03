@@ -527,6 +527,21 @@ export function App(): JSX.Element {
         </div>
       </header>
       <div class="app-body">
+        <main class="viewer-host" ref={canvasHostRef}>
+          {meta ? (
+            <div class="viewer-hint">
+              <span class="viewer-hint__mouse">Left-click and drag to orbit</span>
+              <span class="viewer-hint__touch">Drag with one finger to orbit</span>
+            </div>
+          ) : (
+            <div class="viewer-hint viewer-hint--empty">
+              <button class="btn btn--primary btn--sm" type="button" onClick={handleTrySample} disabled={sampleLoading}>
+                {sampleLoading ? copy.sampleLoading : copy.trySample}
+              </button>
+              <span>{copy.viewerEmpty}</span>
+            </div>
+          )}
+        </main>
         <aside class="sidebar">
           <DropZone copy={copy} onFiles={handleFiles} />
           {error && (
@@ -536,21 +551,6 @@ export function App(): JSX.Element {
           )}
           <ModelLibrary copy={copy} models={models} selectedId={selectedId} onSelect={handleSelectModel} onRemove={handleRemoveModel} />
         </aside>
-        <main class="viewer-host" ref={canvasHostRef}>
-          {meta ? (
-            <div class="viewer-hint">
-              <span class="viewer-hint__mouse">Left-click and drag to orbit</span>
-              <span class="viewer-hint__touch">Drag with one finger to orbit</span>
-            </div>
-          ) : (
-            <div class="viewer-hint">
-              <button class="btn btn--primary btn--sm" type="button" onClick={handleTrySample} disabled={sampleLoading}>
-                {sampleLoading ? copy.sampleLoading : copy.trySample}
-              </button>
-              <span>{copy.viewerEmpty}</span>
-            </div>
-          )}
-        </main>
       <aside class="side-panel">
         <nav class="side-panel__tabs" role="tablist" aria-label={copy.panels}>
           {TABS.map(({ id, icon: Icon }) => (

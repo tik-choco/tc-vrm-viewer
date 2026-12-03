@@ -585,6 +585,7 @@ a {
 }
 
 .sidebar {
+  order: -1;
   border-right: 1px solid var(--border);
   padding: var(--space-4);
   gap: var(--space-4);
@@ -657,9 +658,17 @@ a {
   }
 
   .viewer-host {
-    order: -1;
     height: 55vh;
     height: 55svh;
+  }
+
+  .sidebar {
+    order: 0;
+  }
+
+  .viewer-hint--empty {
+    top: var(--space-5);
+    bottom: auto;
   }
 }
 
