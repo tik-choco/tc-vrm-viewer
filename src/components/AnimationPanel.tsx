@@ -50,13 +50,13 @@ export function AnimationPanel({ copy = firstUseCopy.en, animationName, isPlayin
             <button
               type="button"
               class="btn btn--icon"
-              aria-label={isPlaying ? 'Pause animation' : 'Play animation'}
+              aria-label={isPlaying ? copy.pauseAnimation : copy.playAnimation}
               disabled={!hasModel}
               onClick={() => onTogglePlaying(!isPlaying)}
             >
               {isPlaying ? <Pause size={15} /> : <Play size={15} />}
             </button>
-            <button type="button" class="btn btn--icon" aria-label="Stop and clear animation" onClick={onClear}>
+            <button type="button" class="btn btn--icon" aria-label={copy.clearAnimation} onClick={onClear}>
               <Square size={15} />
             </button>
           </div>
