@@ -27,9 +27,9 @@ import { getEffectiveProfile, loadSharedProfile, saveSharedProfile, type SharedP
 type Tab = 'meta' | 'expressions' | 'animation' | 'p2p' | 'profile' | 'import'
 
 const TABS: { id: Tab; label: string; icon: typeof Info }[] = [
-  { id: 'meta', label: 'Meta', icon: Info },
-  { id: 'expressions', label: 'Face', icon: Smile },
-  { id: 'animation', label: 'Anim', icon: Film },
+  { id: 'meta', label: 'Model Details', icon: Info },
+  { id: 'expressions', label: 'Facial Expressions', icon: Smile },
+  { id: 'animation', label: 'Animation', icon: Film },
   { id: 'p2p', label: 'P2P', icon: Wifi },
   { id: 'profile', label: 'Profile', icon: User },
   { id: 'import', label: 'Storage', icon: FolderDown },
@@ -524,7 +524,7 @@ export function App(): JSX.Element {
               aria-selected={tab === id}
               onClick={() => setTab(id)}
             >
-              <Icon size={14} />
+              <Icon size={14} aria-hidden="true" />
               <span>{label}</span>
             </button>
           ))}
