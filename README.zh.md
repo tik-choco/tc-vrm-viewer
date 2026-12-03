@@ -26,7 +26,16 @@ npm run dev
 
 运行后，在浏览器中打开终端显示的本地网址。将一个 `.vrm` 文件拖到左侧面板，即可加载第一个模型。
 
+### 导入 tc-storage 数据包
+
+1. 在左侧边栏点击 **Choose a file**，选择从 tc-storage 导出的、包含 VRM 或 GLB 模型的数据包（`.json`），也可以将数据包拖到 **Drop a model here**。
+2. 在 **Library** 中选择导入的模型即可打开。
+
 ## P2P (mistlib)
+
+1. 向通过 tc-storage 分享模型的人获取房间 ID。
+2. 打开 **P2P** 标签页，在 **Room ID** 中输入该 ID，然后点击 **Join (receive-only)**。
+3. 对方在该房间分享模型后，在 **Library** 中选择该模型即可打开。
 
 P2P 接收功能使用 npm 软件包 [`@tik-choco/mistlib`](https://www.npmjs.com/package/@tik-choco/mistlib)。
 无需安装 Rust 工具链、单独构建或访问私有仓库。

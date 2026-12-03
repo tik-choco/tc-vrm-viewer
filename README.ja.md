@@ -28,7 +28,16 @@ npm run dev
 コマンドの実行後に表示されるローカル URL をブラウザーで開きます。
 左側のパネルに `.vrm` ファイルをドロップすると、最初のモデルを読み込めます。
 
+### tc-storage のバンドルを取り込む
+
+1. VRM または GLB モデルを含む tc-storage のエクスポート済みバンドル（`.json`）を、左側のサイドバーの **Choose a file** で選択するか、**Drop a model here** にドロップします。
+2. **Library** で取り込んだモデルを選択して開きます。
+
 ## P2P (mistlib)
+
+1. tc-storage でモデルを共有する相手からルーム ID を入手します。
+2. **P2P** タブを開き、**Room ID** に ID を入力して **Join (receive-only)** をクリックします。
+3. 相手がそのルームでモデルを共有したら、**Library** でモデルを選択して開きます。
 
 P2P 受信機能は npm パッケージの [`@tik-choco/mistlib`](https://www.npmjs.com/package/@tik-choco/mistlib) を使用しています。
 Rust のツールチェーンや個別のビルド手順、非公開リポジトリへのアクセスは不要です。

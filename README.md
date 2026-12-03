@@ -32,7 +32,20 @@ npm run dev
 Then open the printed local URL. Drop a `.vrm` file onto the left panel to load
 your first model.
 
+### Import a tc-storage bundle
+
+1. Use **Choose a file** in the left sidebar to select an exported tc-storage
+   bundle (`.json`) containing a VRM or GLB model, or drop the bundle onto
+   **Drop a model here**.
+2. Select the imported model in **Library** to open it.
+
 ## P2P (mistlib)
+
+1. Get the room ID from the person sharing the model through tc-storage.
+2. Open the **P2P** tab, enter the ID in **Room ID**, and click
+   **Join (receive-only)**.
+3. When the sender shares the model in that room, select it in **Library** to
+   open it.
 
 The P2P receive feature is powered by [`@tik-choco/mistlib`](https://www.npmjs.com/package/@tik-choco/mistlib),
 an ordinary npm dependency — no Rust toolchain, no separate build step, and no
