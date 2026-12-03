@@ -487,6 +487,12 @@ a {
   white-space: nowrap;
 }
 
+@media (max-width: 480px) {
+  .app-bar__subtitle {
+    display: none;
+  }
+}
+
 .app-bar__spacer {
   flex: 1;
 }

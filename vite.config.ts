@@ -81,6 +81,9 @@ export default defineConfig(({ mode }) => {
 
   return {
     base,
+    build: {
+      license: { fileName: 'third-party-licenses.txt' },
+    },
     plugins: [
       !hmrEnabled && noopViteHmrClientPlugin(),
       preact(),

@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite --host",
     "build": "tsc -b && vite build",
+    "postbuild": "node scripts/verify-third-party-licenses.mjs",
     "preview": "vite preview --host 0.0.0.0",
     "pretest": "node -e \"require('node:fs').rmSync('dist-test',{recursive:true,force:true})\"",
     "test": "tsc -p tsconfig.test.json && node --test dist-test/tests/*.test.js"

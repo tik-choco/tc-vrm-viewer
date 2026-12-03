@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
 import type { JSX } from 'preact'
-import { Box, Film, FolderDown, Info, Monitor, Moon, MousePointerClick, Smile, Sun, User, Wifi } from 'lucide-preact'
+import { Box, FileText, Film, FolderDown, Info, Monitor, Moon, MousePointerClick, Smile, Sun, User, Wifi } from 'lucide-preact'
 import type { VRM } from '@pixiv/three-vrm'
 import { DropZone } from './components/DropZone.js'
 import { ModelLibrary } from './components/ModelLibrary.js'
@@ -449,6 +449,16 @@ export function App(): JSX.Element {
               <Moon size={16} />
             </button>
           </div>
+          {import.meta.env?.PROD && (
+            <a
+              class="icon-button"
+              href={`${import.meta.env.BASE_URL}third-party-licenses.txt`}
+              aria-label="Third-party licenses"
+              title="Third-party licenses"
+            >
+              <FileText size={18} aria-hidden="true" />
+            </a>
+          )}
           <a
             class="icon-button"
             href="https://github.com/tik-choco/tc-vrm-viewer"
