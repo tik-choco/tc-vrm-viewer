@@ -6,7 +6,8 @@
  * folder-access-request envelopes and verifies incoming grant/denial
  * envelopes, never anything else in tc-storage's app.
  */
-import { getStoredDidIdentity, isEd25519DidKey, signStringWithDidIdentity, verifyStringWithDid } from '../profile/didIdentity.js'
+import { isEd25519DidKey, signStringWithDidIdentity, verifyStringWithDid } from '@tik-choco/mistseed/identity/core'
+import { getStoredDidIdentity } from '../profile/didIdentity.js'
 import type { ShareEnvelope } from './p2pTypes.js'
 
 export async function signShareEnvelope(envelope: ShareEnvelope): Promise<ShareEnvelope> {

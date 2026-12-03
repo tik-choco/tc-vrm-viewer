@@ -6,7 +6,7 @@
  */
 import { useEffect, useRef } from 'preact/hooks'
 import { base64ToBytes } from '../profile/cryptoEncoding.js'
-import { isEd25519DidKey } from '../profile/didIdentity.js'
+import { isEd25519DidKey } from '@tik-choco/mistseed/identity/core'
 import type { ShareProfile } from '../p2p/p2pTypes.js'
 
 type ShareKind = 'folder-share' | 'file-share'

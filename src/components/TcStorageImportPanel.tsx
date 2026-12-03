@@ -10,7 +10,7 @@ import type { FileRecord, FolderBundle } from '../storage/domain.js'
 import { formatBytes } from '../storage/domain.js'
 import { joinRoomReceiveOnly, leaveRoom, sendToPeer } from '../p2p/p2pMist.js'
 import { signShareEnvelope, verifyShareEnvelope } from '../p2p/p2pEnvelope.js'
-import { isEd25519DidKey } from '../profile/didIdentity.js'
+import { isEd25519DidKey } from '@tik-choco/mistseed/identity/core'
 import { readShareLink, useShareLinkImport, type PendingShare } from '../share/shareLinks.js'
 import type { MistModule, ShareEnvelope } from '../p2p/p2pTypes.js'
 

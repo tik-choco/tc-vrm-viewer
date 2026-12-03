@@ -1,3 +1,4 @@
+import { MIST_INVITE_CODE, MIST_INVITE_SALT } from '@tik-choco/mistseed/signaling'
 import { makeId } from '../storage/domain.js'
 import type { MistModule, ShareEnvelope } from './p2pTypes.js'
 
@@ -50,20 +51,6 @@ export function getOrCreateNodeId(): string {
 let mistRuntimeInitKey = ''
 
 /**
- * Nostr signaling discovery namespace shared by every tik-choco app: two
- * peers only find each other when both `inviteSalt` and `inviteCode` match,
- * so this MUST equal `MIST_INVITE_SALT`/`MIST_INVITE_CODE` in
- * protocol/docs/data-contracts/reference/mistSignaling.ts exactly, or this
- * app silently splits into its own empty-room island. Duplicated here (not
- * imported) because this app calls the raw @tik-choco/mistlib wasm exports
- * directly instead of going through the shared JS wrapper package, and is
- * not one of the apps protocol/scripts/sync-vendored.mjs distributes
- * mistSignaling.ts to -- so there is no automated drift check on this pair.
- */
-const mistInviteSalt = 'tik-choco-v1'
-const mistInviteCode = 'tik-choco-public-v1'
-
-/**
  * Initializes the mistlib runtime with the given node id, once. mistlib is
  * a singleton wasm runtime: calling init_with_config a second time with a
  * different id would clobber the first initialization, so every caller
@@ -72,7 +59,7 @@ const mistInviteCode = 'tik-choco-public-v1'
  */
 export function ensureMistRuntime(mist: Pick<MistModule, 'init_with_config'>, nodeId: string): void {
   if (mistRuntimeInitKey === nodeId) return
-  mist.init_with_config(nodeId, JSON.stringify({ signaling: { mode: 'nostr', nostr: { relays: [], inviteSalt: mistInviteSalt, inviteCode: mistInviteCode } } }))
+  mist.init_with_config(nodeId, JSON.stringify({ signaling: { mode: 'nostr', nostr: { relays: [], inviteSalt: MIST_INVITE_SALT, inviteCode: MIST_INVITE_CODE } } }))
   mistRuntimeInitKey = nodeId
 }
 
@@ -117,7 +104,7 @@ export function joinRoomReceiveOnly(mist: MistModule, nodeId: string, roomId: st
 
 export function leaveRoom(mist: MistModule): void {
   try {
-    mist.leave_room()
+    mist.leave_all_rooms()
   } catch {
     // Ignore teardown races while the page is closing.
   }

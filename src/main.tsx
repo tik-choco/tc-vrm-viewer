@@ -1,7 +1,7 @@
 import { render } from 'preact'
 import { App } from './app.js'
 import './styles.css'
-import { writeAppManifest } from './lib/appManifest.js'
+import { writeAppManifest } from '@tik-choco/mistseed/manifest'
 
 const container = document.getElementById('app')
 if (container) {
