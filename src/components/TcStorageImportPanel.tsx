@@ -271,6 +271,12 @@ export function TcStorageImportPanel({ copy = firstUseCopy.en, mistAvailable, mi
 
   return (
     <div class="tc-import">
+      {phase === 'idle' && (
+        <p class="empty-state__text">
+          {copy.storageShareLinkSource}{' '}
+          <a href="https://tik-choco.github.io/tc-storage/" target="_blank" rel="noopener">TC Storage</a>
+        </p>
+      )}
       <p class="empty-state__text" id="tc-import-guidance">
         {copy.storageGuidance}
       </p>

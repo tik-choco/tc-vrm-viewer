@@ -275,6 +275,16 @@ test('the share import panel offers both share-link and local-file guidance', ()
   assert.match(html, /Share links and live rooms need a network connection to receive a model from another device\. Model files and exported bundles opened with Choose a file in the sidebar stay on this device and work offline\./)
 })
 
+test('the idle share import panel explains where to get a share link in every language', () => {
+  for (const copy of Object.values(firstUseCopy)) {
+    const html = renderToString(h(TcStorageImportPanel, {
+      copy, mistAvailable: true, mist: undefined, nodeId: '', did: undefined, onImportFile: async () => {},
+    }))
+    assert.ok(html.includes(copy.storageShareLinkSource))
+    assert.ok(html.includes('<a href="https://tik-choco.github.io/tc-storage/" target="_blank" rel="noopener">TC Storage</a>'))
+  }
+})
+
 test('the model picker and share-link field explain which imports stay on the device in every language', () => {
   for (const [locale, local, network] of [
     ['en', /on this device and work offline/, /need a network connection/],
