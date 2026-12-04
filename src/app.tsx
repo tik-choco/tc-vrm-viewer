@@ -409,6 +409,8 @@ export function App(): JSX.Element {
     setError(undefined)
   }
 
+  const handlePlaySample = () => selectAnimation('Sample sway', createSampleAnimation())
+
   const handleLoadAnimationFile = async (file: File) => {
     try {
       const bytes = new Uint8Array(await file.arrayBuffer())
@@ -571,6 +573,11 @@ export function App(): JSX.Element {
             <WebGLUnavailableNotice copy={copy} />
           ) : meta ? (
             <div class="viewer-hint">
+              {isSampleModel && currentModelRef.current?.kind === 'vrm' && !animationName && (
+                <button class="btn btn--primary btn--sm" type="button" onClick={handlePlaySample}>
+                  {copy.playSample}
+                </button>
+              )}
               {isSampleModel && expressionNames.length > 0 && tab !== 'expressions' && (
                 <button class="btn btn--primary btn--sm" type="button" onClick={() => {
                   setTab('expressions')
@@ -658,7 +665,7 @@ export function App(): JSX.Element {
               sampleLoading={sampleLoading}
               onChooseModel={() => modelPickerRef.current?.click()}
               onTrySample={handleTrySample}
-              onPlaySample={() => selectAnimation('Sample sway', createSampleAnimation())}
+              onPlaySample={handlePlaySample}
               onLoadFile={handleLoadAnimationFile}
               onTogglePlaying={handleToggleAnimationPlaying}
               onClear={handleClearAnimation}
