@@ -18,8 +18,7 @@ type FileErrorBannerProps = {
 export function canRecoverFromFileError(error: ViewerError | undefined, hasModel: boolean): boolean {
   return typeof error === 'object' && (
     error.key === 'sampleFailed' ||
-    error.key === 'unsupportedFormat' ||
-    (!hasModel && (error.key === 'modelFailed' || error.key === 'importFailed'))
+    (!hasModel && (error.key === 'unsupportedFormat' || error.key === 'modelFailed' || error.key === 'importFailed'))
   )
 }
 

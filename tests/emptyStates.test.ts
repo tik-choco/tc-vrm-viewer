@@ -3,7 +3,7 @@ import { register } from 'node:module'
 import test from 'node:test'
 import { h, type VNode } from 'preact'
 import { renderToString } from 'preact-render-to-string'
-import { FileErrorBanner } from '../src/components/FileErrorBanner.js'
+import { canRecoverFromFileError, FileErrorBanner } from '../src/components/FileErrorBanner.js'
 import { firstUseCopy, getFirstUseCopy, getWelcomeInstructions, resolveLanguage, type Language } from '../src/firstUseCopy.js'
 
 register('../../tests/ignoreCss.mjs', import.meta.url)
@@ -376,7 +376,13 @@ test('first-use guidance keeps the desktop wording when matchMedia is unavailabl
   assert.equal(getFirstUseCopy('en'), firstUseCopy.en)
 })
 
-test('the unsupported format error offers the sample avatar in every language', () => {
+test('the sample action is available after a sample failure or an unsupported file with no model open', () => {
+  assert.equal(canRecoverFromFileError({ key: 'unsupportedFormat' }, true), false)
+  assert.equal(canRecoverFromFileError({ key: 'unsupportedFormat' }, false), true)
+  assert.equal(canRecoverFromFileError({ key: 'sampleFailed' }, true), true)
+})
+
+test('the unsupported format error offers the file picker and sample only with no model open in every language', () => {
   for (const copy of Object.values(firstUseCopy)) {
     for (const hasModel of [false, true]) {
       const html = renderToString(h(FileErrorBanner, {
@@ -388,7 +394,8 @@ test('the unsupported format error offers the sample avatar in every language', 
         onTrySample: noop,
       }))
       assert.ok(html.includes(copy.unsupportedFormat.replace('{file}', 'avatar.pmx')))
-      assert.ok(html.includes(`<button class="btn btn--primary btn--sm" type="button">${copy.trySample}</button>`))
+      assert.equal(html.includes(`<button class="btn btn--sm" type="button">${copy.chooseModel}</button>`), !hasModel)
+      assert.equal(html.includes(`<button class="btn btn--primary btn--sm" type="button">${copy.trySample}</button>`), !hasModel)
     }
   }
 })
