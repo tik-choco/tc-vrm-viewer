@@ -71,6 +71,7 @@ export function TcStorageImportPanel({ copy = firstUseCopy.en, mistAvailable, mi
   const handleParse = () => {
     const parsed = parseShareInput(linkInput)
     if (!parsed) {
+      reset(undefined)
       setPhase('error')
       setMessage('Paste the share URL copied from tc-storage or its #tc-share=... fragment. If you have an exported .json bundle, use Choose a file in the sidebar to open it.')
       return
