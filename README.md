@@ -4,8 +4,10 @@
 
 A fast, **private, browser-based viewer for VRM avatar models**. Load a `.vrm`
 file, inspect its metadata, tweak facial expressions in real time, and import
-models shared through tc-storage — all rendered locally with three.js. Nothing
-is uploaded: your models never leave your device.
+models shared through tc-storage — all rendered locally with three.js. Local
+`.vrm` files and exported tc-storage bundles are opened on your device and are
+never uploaded. Share links and live rooms receive models from other people
+over a network connection.
 
 Built with Preact · TypeScript · Vite · three.js / [@pixiv/three-vrm](https://github.com/pixiv/three-vrm).
 
@@ -19,8 +21,21 @@ Built with Preact · TypeScript · Vite · three.js / [@pixiv/three-vrm](https:/
 - 🌗 **Light & dark themes** — light by default, with a one-tap toggle that is
   remembered across sessions and applies to the 3D scene too.
 - 🔒 **Private by design** — all parsing and rendering happen in your browser.
-- 🤝 **tc-storage interop** — import VRM files from tc-storage bundles and
-  receive models from a share room over P2P.
+- 🤝 **tc-storage interop** — import VRM files from tc-storage bundles on your
+  device, or receive models through share links and live rooms over P2P.
+
+## Which import paths need a connection
+
+| Import path | Where | Connection |
+| --- | --- | --- |
+| Local `.vrm` / `.glb` file | **Choose a file**, or drop it onto the file area | None — read on your device |
+| Exported tc-storage bundle (`.json`) | **Choose a file**, or drop it onto the file area | None — read on your device |
+| Models already in **Library** | **Library** | None — stored in your browser |
+| tc-storage share link | **Storage** tab | Network — the model is downloaded from other peers |
+| Live room | **P2P** tab | Network — the model is received from the sender in the room |
+
+Once the viewer has loaded, local files, exported bundles, and the library keep
+working offline. Share links and rooms need a network connection.
 
 ## Getting started
 
@@ -40,6 +55,8 @@ file area or select **Choose a file**.
    **Drop a model here**.
 2. Select the imported model in **Library** to open it.
 
+The bundle is read on your device, so this works without a network connection.
+
 ## P2P (mistlib)
 
 1. Get the room ID from the person sharing the model through tc-storage.
@@ -47,6 +64,8 @@ file area or select **Choose a file**.
    **Join (receive-only)**.
 3. When the sender shares the model in that room, select it in **Library** to
    open it.
+
+Joining a room needs a network connection to reach the sender.
 
 The P2P receive feature is powered by [`@tik-choco/mistlib`](https://www.npmjs.com/package/@tik-choco/mistlib),
 an ordinary npm dependency — no Rust toolchain, no separate build step, and no
