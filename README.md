@@ -32,7 +32,7 @@ Built with Preact · TypeScript · Vite · three.js / [@pixiv/three-vrm](https:/
 | Exported tc-storage bundle (`.json`) | **Choose a file**, or drop it onto the file area | None — read on your device |
 | Models already in **Library** | **Library** | None — stored in your browser |
 | tc-storage share link | **Storage** tab | Network — the model is downloaded from other peers |
-| Live room | **P2P** tab | Network — the model is received from the sender in the room |
+| Live room | **Live room** tab | Network — the model is received from the sender in the room |
 
 Once the viewer has loaded, local files, exported bundles, and the library keep
 working offline. Share links and rooms need a network connection.
@@ -57,10 +57,10 @@ file area or select **Choose a file**.
 
 The bundle is read on your device, so this works without a network connection.
 
-## P2P (mistlib)
+## Live room
 
 1. Get the room ID from the person sharing the model through tc-storage.
-2. Open the **P2P** tab, enter the ID in **Room ID**, and click
+2. Open the **Live room** tab, enter the ID in **Room ID**, and click
    **Join (receive-only)**.
 3. When the sender shares the model in that room, select it in **Library** to
    open it.
@@ -73,7 +73,7 @@ private repository access needed.
 
 If the module ever fails to load (e.g. an unsupported browser), the rest of the
 app (local VRM loading, bundle import, the model library, expressions, theming)
-still works — the P2P and Storage panels simply show a setup hint instead.
+still works — the Live room and Storage panels simply show a setup hint instead.
 
 ## Scripts
 
