@@ -302,7 +302,7 @@ export function TcStorageImportPanel({ copy = firstUseCopy.en, mistAvailable, mi
           />
         </div>
         <button type="submit" class="btn btn--primary btn--block">
-          Import
+          {copy.storageOpenShareLink}
         </button>
       </form>
 
