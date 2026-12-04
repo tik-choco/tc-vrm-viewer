@@ -1,5 +1,6 @@
 import { canRecoverFromFileError, FileErrorBanner, type ViewerError } from './components/FileErrorBanner.js'
 import { getModelFileRoute } from './modelFileRoute.js'
+import { shouldAutoLoadSample } from './shouldAutoLoadSample.js'
 import { useEffect, useRef, useState } from 'preact/hooks'
 import type { JSX } from 'preact'
 import { Box, FileText, Film, FolderDown, Info, Monitor, Moon, Smile, Sun, User, Wifi } from 'lucide-preact'
@@ -212,7 +213,15 @@ export function App(): JSX.Element {
     listLibraryModels()
       .then((loaded) => {
         setModels(loaded)
-        if (loaded.length === 0) return
+        if (loaded.length === 0) {
+          if (!viewerRef.current || modelLoadIdRef.current !== 0 || !shouldAutoLoadSample(window.location)) return
+          void handleTrySample()
+          const url = new URL(window.location.href)
+          if (url.searchParams.has('sample')) url.searchParams.delete('sample')
+          if (url.hash === '#sample') url.hash = ''
+          window.history.replaceState(window.history.state, '', url)
+          return
+        }
         const lastId = getLastModelId()
         const restoreTarget = loaded.find((model) => model.id === lastId) ?? loaded[0]
         handleSelectModel(restoreTarget)

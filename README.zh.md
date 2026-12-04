@@ -39,6 +39,8 @@ npm run dev
 
 运行后，在浏览器中打开终端显示的本地网址。在查看器中选择 **Try a sample avatar**，即可预览内置示例。要加载自己的模型，请将 `.vrm` 文件拖到文件区域，或选择 **Choose a file**。
 
+[在本地打开示例头像](http://localhost:5173/?sample)。如果终端显示的网址使用其他端口，请在该网址后添加 `?sample`。已保存的模型会优先加载。
+
 ### 导入 tc-storage 数据包
 
 1. 在左侧边栏点击 **Choose a file**，选择从 tc-storage 导出的、包含 VRM 或 GLB 模型的数据包（`.json`），也可以将数据包拖到 **Drop a model here**。

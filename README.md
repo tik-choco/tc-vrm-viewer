@@ -48,6 +48,9 @@ Then open the printed local URL. Select **Try a sample avatar** in the viewer
 to preview the bundled model. To load your own, drop a `.vrm` file into the
 file area or select **Choose a file**.
 
+[Open the sample avatar locally](http://localhost:5173/?sample), or add `?sample`
+to the printed URL if it uses a different port. Saved models take priority.
+
 ### Import a tc-storage bundle
 
 1. Use **Choose a file** in the left sidebar to select an exported tc-storage
