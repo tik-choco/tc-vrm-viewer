@@ -45,7 +45,7 @@ export function RoomPanel({ copy, mistAvailable, roomId, connected, lastSenderPr
           <span class="chip room-panel__chip">
             <span class="pulse-dot" aria-hidden="true" />
             <span class="room-panel__chip-text truncate">
-              Connected · <strong>{roomId}</strong>
+              <strong>{roomId}</strong>
             </span>
           </span>
           <span class="room-panel__mode">receive-only</span>

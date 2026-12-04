@@ -5,9 +5,10 @@ import test from 'node:test'
 import { setImmediate } from 'node:timers/promises'
 import { h, isValidElement, render, toChildArray, type ComponentChildren, type VNode } from 'preact'
 import { act } from 'preact/test-utils'
+import { renderToString } from 'preact-render-to-string'
 import type { FileRecord } from '../src/storage/domain.js'
 import { bytesToDataUrl } from '../src/storage/bundleImport.js'
-import { firstUseCopy, LANGUAGE_STORAGE_KEY } from '../src/firstUseCopy.js'
+import { firstUseCopy, LANGUAGE_STORAGE_KEY, type Language } from '../src/firstUseCopy.js'
 import { ensureSharedDidIdentity } from '../src/profile/didIdentity.js'
 
 register('../../tests/ignoreCss.mjs', import.meta.url)
@@ -115,6 +116,11 @@ async function mountViewer() {
       assert.ok(tab)
       tab.props.onClick()
     }),
+    setLanguage: (value: Language) => act(() => {
+      const select = findNode<{ onChange: (event: { currentTarget: { value: Language } }) => void }>(tree, 'select')
+      assert.ok(select)
+      select.props.onChange({ currentTarget: { value } })
+    }),
     loadShareLink: (roomId: string) => act(() => {
       const payload = { v: 1, type: 'folder-share', roomId, folderId: 'folder', ownerNodeId: did, folderKeyHash: '0'.repeat(64) }
       location.hash = `tc-share=${Buffer.from(JSON.stringify(payload)).toString('base64url')}`
@@ -144,6 +150,7 @@ async function mountViewer() {
       const alert = findNode<{ role?: string; children: ComponentChildren }>(roomTree, 'p', (props) => props.role === 'alert')
       return alert && findNode<{ children: string }>(alert.props.children, 'span')?.props.children
     },
+    roomMarkup: () => renderToString(roomTree),
     select: propsOf(ModelLibrary).onSelect,
     error: () => propsOf(FileErrorBanner).error,
     assertShown,
@@ -200,6 +207,14 @@ test('a failed live room join shows a message and can be retried', async (t) => 
   assert.equal(app.propsOf(RoomPanel).connected, true)
   assert.deepEqual([...rooms], ['flaky-room'])
   assert.equal(app.joinAlert(), undefined)
+  for (const language of ['en', 'ja', 'zh-Hans'] as const) {
+    await app.setLanguage(language)
+    assert.equal(app.propsOf(RoomPanel).copy.p2p, firstUseCopy[language].p2p)
+    const joinedRoom = app.roomMarkup()
+    assert.equal(joinedRoom.match(/flaky-room/g)?.length, 1)
+    assert.match(joinedRoom, /<button[^>]*>Leave<\/button>/)
+    assert.doesNotMatch(joinedRoom, /Live room ID|Connected ·/)
+  }
 })
 
 test('a failed Library load leaves the displayed model highlighted and saved for restore', async (t) => {

@@ -35,16 +35,6 @@
   line-height: 1.55;
 }
 
-.room-panel__code {
-  padding: 0.05em 0.4em;
-  border-radius: var(--radius-xs);
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  color: var(--text);
-  font-family: ui-monospace, 'Cascadia Mono', 'SF Mono', Consolas, monospace;
-  font-size: 0.78em;
-}
-
 /* --- Join form ----------------------------------------------- */
 
 .room-panel__hint {
