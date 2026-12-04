@@ -245,10 +245,10 @@ export function App(): JSX.Element {
       setSharedBackend(backend)
       ensureSharedDidIdentity({ backend })
         .then((identity) => setDid(identity.did))
-        .catch(() => setError('Failed to load the shared identity'))
+        .catch(() => setError({ key: 'profileLoadFailed' }))
       loadSharedProfile(backend)
         .then(setSharedProfile)
-        .catch(() => setError('Failed to load the shared profile'))
+        .catch(() => setError({ key: 'profileLoadFailed' }))
     })
   }, [])
 
@@ -482,7 +482,7 @@ export function App(): JSX.Element {
       if (!file?.dataUrl) return
       addModelToLibrary({ name: file.name, mimeType: file.mimeType, size: file.size, dataUrl: file.dataUrl, checksum: file.checksum })
         .then((record) => setModels((prev) => [record, ...prev]))
-        .catch(() => setError('Failed to save the received VRM file'))
+        .catch(() => setError({ key: 'importFailed', file: file.name }))
     })
     setRoomId(nextRoomId)
     setConnected(true)
@@ -501,7 +501,7 @@ export function App(): JSX.Element {
       setSharedProfile(profile)
       setError(undefined)
     } catch {
-      setError('Failed to save the profile')
+      setError({ key: 'profileSaveFailed' })
     }
   }
 

@@ -3,7 +3,7 @@ import { register } from 'node:module'
 import test from 'node:test'
 import { h, type VNode } from 'preact'
 import { renderToString } from 'preact-render-to-string'
-import { canRecoverFromFileError, FileErrorBanner } from '../src/components/FileErrorBanner.js'
+import { canRecoverFromFileError, FileErrorBanner, type ViewerError } from '../src/components/FileErrorBanner.js'
 import { firstUseCopy, getFirstUseCopy, getWelcomeInstructions, resolveLanguage, type Language } from '../src/firstUseCopy.js'
 
 register('../../tests/ignoreCss.mjs', import.meta.url)
@@ -417,6 +417,34 @@ test('a failed animation import offers to choose another .vrma file in every lan
       assert.match(html, /<input type="file" accept="\.vrma" hidden tabindex="-1"\s*\/?>/)
       assert.ok(!html.includes(copy.chooseModel))
     }
+  }
+})
+
+test('every file error renders Japanese copy without an English fallback', () => {
+  // A Record keeps this list exhaustive: the type check fails when a key is added or removed.
+  const keys: Record<ViewerError['key'], true> = {
+    libraryFailed: true,
+    sampleFailed: true,
+    modelFailed: true,
+    importFailed: true,
+    animationFailed: true,
+    unsupportedFormat: true,
+    profileLoadFailed: true,
+    profileSaveFailed: true,
+  }
+  for (const key of Object.keys(keys) as ViewerError['key'][]) {
+    const html = renderToString(h(FileErrorBanner, {
+      copy: firstUseCopy.ja,
+      error: { key, file: 'avatar.vrm' },
+      hasModel: false,
+      sampleLoading: false,
+      onChooseModel: noop,
+      onTrySample: noop,
+      onLoadAnimation: noop,
+    }))
+    const message = firstUseCopy.ja[key].replace('{file}', 'avatar.vrm')
+    assert.ok(html.includes(`<div role="alert">${message}</div>`), key)
+    assert.notEqual(firstUseCopy.ja[key], firstUseCopy.en[key], key)
   }
 })
 
