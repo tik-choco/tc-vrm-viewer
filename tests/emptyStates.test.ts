@@ -57,7 +57,7 @@ test('Japanese and Simplified Chinese render distinct model and animation picker
 
 test('an empty model library points to the file picker', () => {
   const html = renderToString(h(ModelLibrary, { models: [], onSelect: noop, onRemove: noop }))
-  assert.match(html, /No saved models yet\. Drop a \.vrm or \.glb file in the sidebar, or use Choose a file\./)
+  assert.match(html, /No saved models yet\. Use “Choose a file”/)
 })
 
 const expressionProps = {
@@ -329,11 +329,15 @@ for (const matches of [true, false]) {
     for (const language of Object.keys(desktopWording) as Language[]) {
       const copy = getFirstUseCopy(language)
       const viewerEmpty = getWelcomeInstructions(copy, 0)
-      const shown = [
-        renderToString(h(DropZone, { copy, onFiles: noop })),
-        renderToString(h(ModelLibrary, { copy, models: [], onSelect: noop, onRemove: noop })),
-        viewerEmpty,
-      ].join('\n').replace(/<[^>]*>/g, ' ')
+      const picker = renderToString(h(DropZone, { copy, onFiles: noop }))
+      const library = renderToString(h(ModelLibrary, { copy, models: [], onSelect: noop, onRemove: noop }))
+      const shown = [picker, library, viewerEmpty].join('\n').replace(/<[^>]*>/g, ' ')
+      assert.ok(library.includes(copy.chooseModel))
+      assert.match(library, /tc-storage/)
+      const formats = picker.match(/accept="([^"]+)"/)?.[1]
+      assert.ok(formats)
+      for (const format of formats.split(',')) assert.ok(library.includes(format))
+      assert.doesNotMatch(library, desktopWording[language])
       assert.ok(viewerEmpty.includes(copy.chooseModel))
       assert.match(viewerEmpty, /tc-storage/)
       assert.match(viewerEmpty, /JSON/)
@@ -348,10 +352,10 @@ for (const matches of [true, false]) {
     const library = renderToString(h(ModelLibrary, { copy: en, models: [], onSelect: noop, onRemove: noop }))
     if (matches) {
       assert.match(dropZone, />Open a model</)
-      assert.match(library, />No saved models yet\. Tap Choose a file to add a model\.</)
+      assert.match(library, />No saved models yet\. Tap “Choose a file”/)
     } else {
       assert.match(dropZone, />Drop a model here</)
-      assert.match(library, />No saved models yet\. Drop a \.vrm or \.glb file in the sidebar, or use Choose a file\.</)
+      assert.match(library, />No saved models yet\. Use “Choose a file”/)
     }
   })
 }
