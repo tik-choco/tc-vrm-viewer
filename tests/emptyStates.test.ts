@@ -15,6 +15,7 @@ const [
   { AnimationPanel },
   { TcStorageImportPanel },
   { DropZone },
+  { ResetCameraButton },
 ] = await Promise.all([
   import('../src/components/ModelLibrary.js'),
   import('../src/components/ExpressionPanel.js'),
@@ -22,6 +23,7 @@ const [
   import('../src/components/AnimationPanel.js'),
   import('../src/components/TcStorageImportPanel.js'),
   import('../src/components/DropZone.js'),
+  import('../src/components/ResetCameraButton.js'),
 ])
 
 const noop = () => {}
@@ -207,6 +209,24 @@ test('the metadata panel offers localized model and sample shortcuts when none i
   const loaded = renderToString(h(MetaPanel, { ...shortcuts, meta: { name: 'Avatar', authors: [] }, hasModel: true }))
   assert.doesNotMatch(loaded, /Choose a file|Try a sample avatar/)
   assert.doesNotMatch(renderToString(h(MetaPanel, { meta: undefined })), /<button/)
+})
+
+test('the metadata panel and camera reset button show no English labels in Japanese or Simplified Chinese', () => {
+  const english = firstUseCopy.en
+  for (const locale of ['ja', 'zh-Hans'] as const) {
+    const copy = firstUseCopy[locale]
+    // An unnamed model with no authors or license shows every fallback label.
+    const panel = renderToString(h(MetaPanel, { copy, meta: { authors: [] } }))
+    const reset = renderToString(h(ResetCameraButton, { copy, hasModel: true, onReset: noop }))
+    for (const label of [copy.metaName, copy.metaAuthors, copy.metaLicense, copy.metaUnknown]) {
+      assert.ok(panel.includes(`>${label}<`), `${locale}: ${label}`)
+    }
+    assert.ok(reset.includes(`aria-label="${copy.resetCamera}"`), locale)
+    assert.ok(reset.includes(`title="${copy.resetCamera}"`), locale)
+    for (const label of [english.metaName, english.metaAuthors, english.metaLicense, english.metaUnknown, english.resetCamera]) {
+      assert.ok(!panel.includes(label) && !reset.includes(label), `${locale}: ${label}`)
+    }
+  }
 })
 
 test('the animation panel offers a sample avatar with or without an animation selected', () => {

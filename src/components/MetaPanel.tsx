@@ -41,22 +41,22 @@ export function MetaPanel({ copy = firstUseCopy.en, meta, hasModel = false, samp
   return (
     <dl class="meta-panel anim-in">
       <div class="meta-panel__row">
-        <dt class="meta-panel__label">Name</dt>
-        <dd class="meta-panel__value">{meta.name || 'Unknown'}</dd>
+        <dt class="meta-panel__label">{copy.metaName}</dt>
+        <dd class="meta-panel__value">{meta.name || copy.metaUnknown}</dd>
       </div>
       <div class="meta-panel__row">
-        <dt class="meta-panel__label">Authors</dt>
-        <dd class="meta-panel__value">{meta.authors.length ? meta.authors.join(', ') : 'Unknown'}</dd>
+        <dt class="meta-panel__label">{copy.metaAuthors}</dt>
+        <dd class="meta-panel__value">{meta.authors.length ? meta.authors.join(', ') : copy.metaUnknown}</dd>
       </div>
       <div class="meta-panel__row">
-        <dt class="meta-panel__label">License</dt>
+        <dt class="meta-panel__label">{copy.metaLicense}</dt>
         <dd class="meta-panel__value">
           {meta.licenseUrl ? (
             <a href={meta.licenseUrl} target="_blank" rel="noreferrer">
               {meta.licenseName || meta.licenseUrl}
             </a>
           ) : (
-            meta.licenseName || 'Unknown'
+            meta.licenseName || copy.metaUnknown
           )}
         </dd>
       </div>
