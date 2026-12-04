@@ -61,8 +61,10 @@
 }
 
 .drop-zone__hint {
+  max-width: 100%;
   font-size: 0.74rem;
   color: var(--text-subtle);
+  overflow-wrap: anywhere;
 }
 
 /* The picker is a <label> styled as a secondary button (.btn .btn--sm).

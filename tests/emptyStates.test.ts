@@ -200,7 +200,30 @@ test('the share import panel offers both share-link and local-file guidance', ()
     did: undefined,
     onImportFile: async () => {},
   }))
-  assert.match(html, /Share links use a network connection\. Use Choose a file in the sidebar to open a local model or import an exported bundle on your device\./)
+  assert.match(html, /Share links and live rooms need a network connection to receive a model from another device\. Model files and exported bundles opened with Choose a file in the sidebar stay on this device and work offline\./)
+})
+
+test('the model picker and share-link field explain which imports stay on the device in every language', () => {
+  for (const [locale, local, network] of [
+    ['en', /on this device and work offline/, /need a network connection/],
+    ['ja', /この端末内で開かれ、オフラインでも使えます/, /ネットワーク接続が必要/],
+    ['zh-Hans', /离线也能使用/, /需要网络连接/],
+  ] as const) {
+    const copy = firstUseCopy[locale]
+    const picker = renderToString(h(DropZone, { copy, onFiles: noop }))
+    assert.ok(picker.includes(`id="drop-zone-local-note">${copy.localFilesStayOnDevice}</p>`))
+    assert.match(picker, /type="file" aria-describedby="drop-zone-local-note"/)
+    assert.match(copy.localFilesStayOnDevice, local)
+
+    const share = renderToString(h(TcStorageImportPanel, {
+      copy, mistAvailable: true, mist: undefined, nodeId: '', did: undefined, onImportFile: async () => {},
+    }))
+    assert.ok(share.includes(copy.storageGuidance))
+    assert.match(share, /id="tc-import-link"[^>]*aria-describedby="tc-import-guidance"/)
+    assert.match(copy.storageGuidance, network)
+    assert.match(copy.storageGuidance, local)
+    assert.ok(copy.storageGuidance.includes(copy.chooseModel))
+  }
 })
 
 for (const matches of [true, false]) {

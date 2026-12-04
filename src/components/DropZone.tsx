@@ -41,11 +41,13 @@ export function DropZone({ copy = firstUseCopy.en, onFiles, inputRef }: DropZone
       </span>
       <p class="drop-zone__title">{copy.dropModel}</p>
       <p class="drop-zone__hint">{copy.modelFormats}</p>
+      <p class="drop-zone__hint" id="drop-zone-local-note">{copy.localFilesStayOnDevice}</p>
       <label class="drop-zone__picker btn btn--sm">
         {copy.chooseModel}
         <input
           ref={inputRef}
           type="file"
+          aria-describedby="drop-zone-local-note"
           class="drop-zone__input"
           accept=".vrm,.glb,.json"
           multiple

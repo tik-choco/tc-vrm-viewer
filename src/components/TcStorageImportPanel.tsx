@@ -271,7 +271,7 @@ export function TcStorageImportPanel({ copy = firstUseCopy.en, mistAvailable, mi
 
   return (
     <div class="tc-import">
-      <p class="empty-state__text">
+      <p class="empty-state__text" id="tc-import-guidance">
         {copy.storageGuidance}
       </p>
       <form
@@ -289,6 +289,7 @@ export function TcStorageImportPanel({ copy = firstUseCopy.en, mistAvailable, mi
             id="tc-import-link"
             class="input"
             type="text"
+            aria-describedby="tc-import-guidance"
             value={linkInput}
             onInput={(event) => setLinkInput(event.currentTarget.value)}
             placeholder="Paste a tc-storage share URL or #tc-share=... fragment"
