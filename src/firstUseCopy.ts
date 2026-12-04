@@ -15,7 +15,8 @@ const english = {
   sampleLoading: 'Loading sample avatar…',
   tryExpressions: 'Try facial expressions',
   resetExpressions: 'Reset expressions',
-  viewerEmpty: 'Use Choose a file to open a model or an exported tc-storage JSON bundle. You can also pick a model from your library.',
+  viewerEmpty: 'Use “{chooseModel}” to open a model or an exported tc-storage JSON bundle.',
+  viewerLibrary: 'You can also pick a model from your library.',
   dropModel: 'Drop a model here',
   modelFormats: '.vrm, .glb, or bundle JSON',
   chooseModel: 'Choose a file',
@@ -42,6 +43,11 @@ const english = {
 
 export type FirstUseCopy = typeof english
 
+export function getWelcomeInstructions(copy: FirstUseCopy, modelCount: number): string {
+  const openFile = copy.viewerEmpty.replace('{chooseModel}', copy.chooseModel)
+  return modelCount > 0 ? `${openFile} ${copy.viewerLibrary}` : openFile
+}
+
 export const firstUseCopy: Record<Language, FirstUseCopy> = {
   en: english,
   ja: {
@@ -58,7 +64,8 @@ export const firstUseCopy: Record<Language, FirstUseCopy> = {
     sampleLoading: 'サンプルアバターを読み込み中…',
     tryExpressions: '表情を試す',
     resetExpressions: '表情をリセット',
-    viewerEmpty: 'モデルや、tc-storage からエクスポートした JSON バンドルは「モデルファイルを選択」で開けます。ライブラリからモデルを選ぶこともできます。',
+    viewerEmpty: 'モデルや、tc-storage からエクスポートした JSON バンドルは「{chooseModel}」で開けます。',
+    viewerLibrary: 'ライブラリからモデルを選ぶこともできます。',
     dropModel: 'モデルをここにドロップ',
     modelFormats: '.vrm、.glb、またはバンドル JSON',
     chooseModel: 'モデルファイルを選択',
@@ -96,7 +103,8 @@ export const firstUseCopy: Record<Language, FirstUseCopy> = {
     sampleLoading: '正在加载示例虚拟形象…',
     tryExpressions: '试试面部表情',
     resetExpressions: '重置表情',
-    viewerEmpty: '使用“选择模型文件”打开模型或从 tc-storage 导出的 JSON 文件包，也可以从模型库中选择模型。',
+    viewerEmpty: '使用“{chooseModel}”打开模型或从 tc-storage 导出的 JSON 文件包。',
+    viewerLibrary: '也可以从模型库中选择模型。',
     dropModel: '将模型拖放到此处',
     modelFormats: '.vrm、.glb 或 JSON 文件包',
     chooseModel: '选择模型文件',

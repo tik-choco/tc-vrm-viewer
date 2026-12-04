@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks'
 import type { JSX } from 'preact'
 import { Box, FileText, Film, FolderDown, Info, Monitor, Moon, Smile, Sun, User, Wifi } from 'lucide-preact'
 import type { VRM } from '@pixiv/three-vrm'
-import { getFirstUseCopy, getInitialLanguage, languageNames, LANGUAGE_STORAGE_KEY, type Language } from './firstUseCopy.js'
+import { getFirstUseCopy, getInitialLanguage, getWelcomeInstructions, languageNames, LANGUAGE_STORAGE_KEY, type Language } from './firstUseCopy.js'
 import { DropZone } from './components/DropZone.js'
 import { ModelLibrary } from './components/ModelLibrary.js'
 import { ExpressionPanel } from './components/ExpressionPanel.js'
@@ -556,7 +556,7 @@ export function App(): JSX.Element {
                   {sampleLoading ? copy.sampleLoading : copy.trySample}
                 </button>
               )}
-              <span>{copy.viewerEmpty}</span>
+              <span>{getWelcomeInstructions(copy, models.length)}</span>
             </div>
           )}
         </main>

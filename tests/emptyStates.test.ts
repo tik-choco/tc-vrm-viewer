@@ -3,7 +3,7 @@ import { register } from 'node:module'
 import test from 'node:test'
 import { h } from 'preact'
 import { renderToString } from 'preact-render-to-string'
-import { firstUseCopy, getFirstUseCopy, resolveLanguage, type Language } from '../src/firstUseCopy.js'
+import { firstUseCopy, getFirstUseCopy, getWelcomeInstructions, resolveLanguage, type Language } from '../src/firstUseCopy.js'
 
 register('../../tests/ignoreCss.mjs', import.meta.url)
 
@@ -197,14 +197,17 @@ for (const matches of [true, false]) {
     }
     for (const language of Object.keys(desktopWording) as Language[]) {
       const copy = getFirstUseCopy(language)
+      const viewerEmpty = getWelcomeInstructions(copy, 0)
       const shown = [
         renderToString(h(DropZone, { copy, onFiles: noop })),
         renderToString(h(ModelLibrary, { copy, models: [], onSelect: noop, onRemove: noop })),
-        copy.viewerEmpty,
+        viewerEmpty,
       ].join('\n').replace(/<[^>]*>/g, ' ')
-      assert.ok(copy.viewerEmpty.includes(copy.chooseModel))
-      assert.match(copy.viewerEmpty, /tc-storage/)
-      assert.match(copy.viewerEmpty, /JSON/)
+      assert.ok(viewerEmpty.includes(copy.chooseModel))
+      assert.match(viewerEmpty, /tc-storage/)
+      assert.match(viewerEmpty, /JSON/)
+      assert.ok(!viewerEmpty.includes(copy.viewerLibrary))
+      assert.equal(getWelcomeInstructions(copy, 1), `${viewerEmpty} ${copy.viewerLibrary}`)
       if (matches) assert.doesNotMatch(shown, desktopWording[language])
       else assert.match(shown, desktopWording[language])
     }
