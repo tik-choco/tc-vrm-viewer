@@ -3,6 +3,8 @@ import type { JSX } from 'preact'
 import './ExpressionPanel.css'
 import { SlidersHorizontal } from 'lucide-preact'
 
+const expressionPresets = ['happy', 'angry', 'sad', 'relaxed', 'surprised'] as const
+
 type ExpressionPanelProps = {
   copy?: FirstUseCopy
   hasModel: boolean
@@ -45,8 +47,25 @@ export function ExpressionPanel({ copy = firstUseCopy.en, hasModel, expressionNa
       </div>
     )
   }
+  const availablePresets = expressionPresets.filter((name) => expressionNames.includes(name))
   return (
     <div class="expression-panel anim-in">
+      {availablePresets.length > 0 && (
+        <div class="expression-panel__presets">
+          {availablePresets.map((preset) => (
+            <button
+              key={preset}
+              type="button"
+              class="btn"
+              onClick={() => {
+                for (const name of expressionNames) onChange(name, name === preset ? 1 : 0)
+              }}
+            >
+              {copy.expressionPresets[preset]}
+            </button>
+          ))}
+        </div>
+      )}
       <label class="expression-panel__toggle">
         <span class="expression-panel__toggle-label">Auto-blink</span>
         <span class="switch">

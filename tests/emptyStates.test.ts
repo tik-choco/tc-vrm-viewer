@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { register } from 'node:module'
 import test from 'node:test'
-import { h } from 'preact'
+import { h, type VNode } from 'preact'
 import { renderToString } from 'preact-render-to-string'
 import { FileErrorBanner } from '../src/components/FileErrorBanner.js'
 import { firstUseCopy, getFirstUseCopy, getWelcomeInstructions, resolveLanguage, type Language } from '../src/firstUseCopy.js'
@@ -131,7 +131,7 @@ test('the expression panel renders sliders that send numeric weight changes', ()
   assert.match(html, /25%/)
   assert.match(html, /type="range"[^>]*value="0\.25"/)
 
-  const [, , list] = panel.props.children
+  const list = panel.props.children.find((child: VNode<{ class?: string }> | false) => child && child.props.class === 'expression-panel__list')
   const [row] = list.props.children
   const [, slider] = row.props.children
   slider.props.onInput({ currentTarget: { value: '0.75' } })
@@ -159,7 +159,7 @@ test('the expression panel resets every slider with one click', () => {
   })
   assert.match(renderToString(panel), /<button type="button" class="btn btn--sm">Reset expressions<\/button>/)
 
-  const [, reset] = panel.props.children
+  const reset = panel.props.children.find((child: VNode | false) => child && child.props.children === firstUseCopy.en.resetExpressions)
   reset.props.onClick()
   assert.deepEqual(changes, [['happy', 0], ['sad', 0], ['angry', 0]])
 })
