@@ -22,7 +22,7 @@ const english = {
   viewerEmpty: 'Use “{chooseModel}” to open a model or an exported tc-storage JSON bundle.',
   viewerLibrary: 'You can also pick a model from your library.',
   dropModel: 'Drop a model here',
-  modelFormats: '.vrm, .glb, or bundle JSON',
+  modelFormats: '.vrm, .glb, bundle JSON, or drop a .vrma animation',
   localFilesStayOnDevice: 'Files open on this device and work offline.',
   chooseModel: 'Choose a file',
   library: 'Library',
@@ -80,7 +80,7 @@ export const firstUseCopy: Record<Language, FirstUseCopy> = {
     viewerEmpty: 'モデルや、tc-storage からエクスポートした JSON バンドルは「{chooseModel}」で開けます。',
     viewerLibrary: 'ライブラリからモデルを選ぶこともできます。',
     dropModel: 'モデルをここにドロップ',
-    modelFormats: '.vrm、.glb、またはバンドル JSON',
+    modelFormats: '.vrm、.glb、バンドル JSON に対応。.vrma アニメーションもドロップできます。',
     localFilesStayOnDevice: 'ファイルはこの端末内で開かれ、オフラインでも使えます。',
     chooseModel: 'モデルファイルを選択',
     library: 'ライブラリ',
@@ -128,7 +128,7 @@ export const firstUseCopy: Record<Language, FirstUseCopy> = {
     viewerEmpty: '使用“{chooseModel}”打开模型或从 tc-storage 导出的 JSON 文件包。',
     viewerLibrary: '也可以从模型库中选择模型。',
     dropModel: '将模型拖放到此处',
-    modelFormats: '.vrm、.glb 或 JSON 文件包',
+    modelFormats: '支持 .vrm、.glb 和 JSON 文件包，也可拖放 .vrma 动画。',
     localFilesStayOnDevice: '文件在此设备上打开，离线也能使用。',
     chooseModel: '选择模型文件',
     library: '模型库',
@@ -183,12 +183,13 @@ export function getInitialLanguage(): Language {
 }
 
 type TouchCopy = Pick<FirstUseCopy,
-  'dropModel' | 'libraryEmpty' | 'metaEmpty' |
+  'dropModel' | 'modelFormats' | 'libraryEmpty' | 'metaEmpty' |
   'expressionsEmpty' | 'animationEmpty' | 'storageGuidance'>
 
 const touchCopy: Record<Language, TouchCopy> = {
   en: {
     dropModel: 'Open a model',
+    modelFormats: '.vrm, .glb, or bundle JSON',
     libraryEmpty: 'No saved models yet. Tap “Choose a file” to open a .vrm, .glb, or exported tc-storage .json bundle.',
     metaEmpty: 'Tap Choose a file to open a model and see its metadata.',
     expressionsEmpty: 'Tap Choose a file to open a .vrm with expressions and see its sliders.',
@@ -197,6 +198,7 @@ const touchCopy: Record<Language, TouchCopy> = {
   },
   ja: {
     dropModel: 'モデルを開く',
+    modelFormats: '.vrm、.glb、またはバンドル JSON',
     libraryEmpty: '保存済みのモデルはありません。「モデルファイルを選択」をタップして、.vrm、.glb、または tc-storage からエクスポートした .json バンドルを開けます。',
     metaEmpty: '「モデルファイルを選択」をタップしてモデル情報を表示できます。',
     expressionsEmpty: '「モデルファイルを選択」をタップして表情付きの .vrm を開くと、表情を調整できます。',
@@ -205,6 +207,7 @@ const touchCopy: Record<Language, TouchCopy> = {
   },
   'zh-Hans': {
     dropModel: '打开模型',
+    modelFormats: '.vrm、.glb 或 JSON 文件包',
     libraryEmpty: '还没有保存的模型。点按“选择模型文件”打开 .vrm、.glb 或从 tc-storage 导出的 .json 文件包。',
     metaEmpty: '点按“选择模型文件”打开模型并查看模型信息。',
     expressionsEmpty: '点按“选择模型文件”打开带有表情的 .vrm 文件并显示表情滑块。',

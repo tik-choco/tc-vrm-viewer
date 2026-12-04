@@ -11,3 +11,8 @@ test('avatar extensions are routed before the file is read', () => {
   assert.equal(getModelFileRoute('avatar.glb'), 'model')
   assert.equal(getModelFileRoute('bundle.JSON'), 'bundle')
 })
+
+test('VRMA files are routed to the animation loader', () => {
+  assert.equal(getModelFileRoute('x.vrma'), 'animation')
+  assert.equal(getModelFileRoute('x.VRMA'), 'animation')
+})

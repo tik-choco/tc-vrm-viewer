@@ -330,6 +330,10 @@ export function App(): JSX.Element {
         setError({ key: route, file: file.name })
         continue
       }
+      if (route === 'animation') {
+        await handleLoadAnimationFile(file)
+        continue
+      }
       try {
         if (route === 'bundle') {
           const text = await file.text()
