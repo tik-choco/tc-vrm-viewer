@@ -28,16 +28,16 @@ export function ExpressionPanel({ copy = firstUseCopy.en, hasModel, expressionNa
             ? copy.noExpressions
             : copy.expressionsEmpty}
         </p>
-        {!hasModel && (onChooseModel || onTrySample) && (
+        {((!hasModel && onChooseModel) || onTrySample) && (
           <div class="empty-state__actions">
-            {onChooseModel && (
+            {!hasModel && onChooseModel && (
               <button type="button" class="btn btn--sm" onClick={onChooseModel}>
                 {copy.chooseModel}
               </button>
             )}
             {onTrySample && (
               <button type="button" class="btn btn--primary btn--sm" onClick={onTrySample} disabled={sampleLoading}>
-                {sampleLoading ? copy.sampleLoading : copy.trySample}
+                {sampleLoading ? copy.sampleLoading : hasModel ? copy.switchToSample : copy.trySample}
               </button>
             )}
           </div>

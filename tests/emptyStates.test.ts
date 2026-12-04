@@ -99,10 +99,22 @@ test('the expression panel offers localized model and sample shortcuts when none
   assert.deepEqual([chosen, sampled], [1, 1])
 })
 
-test('the expression panel explains why a loaded model has no sliders', () => {
+test('the expression panel explains why a loaded model has no sliders and offers to switch to the sample', () => {
   const html = renderToString(h(ExpressionPanel, { ...expressionProps, hasModel: true, onChooseModel: noop, onTrySample: noop }))
   assert.match(html, /This model has no adjustable facial expressions, so no sliders are available\./)
   assert.doesNotMatch(html, /Choose a file|type="range"/)
+
+  for (const [locale, label] of [
+    ['en', 'Switch to the sample avatar'],
+    ['ja', 'サンプルアバターに切り替える'],
+    ['zh-Hans', '切换到示例虚拟形象'],
+  ] as const) {
+    const copy = firstUseCopy[locale]
+    const props = { ...expressionProps, hasModel: true, onTrySample: noop, copy }
+    assert.ok(renderToString(h(ExpressionPanel, props)).includes(`class="btn btn--primary btn--sm">${label}</button>`))
+    assert.ok(renderToString(h(ExpressionPanel, { ...props, sampleLoading: true }))
+      .includes(`class="btn btn--primary btn--sm" disabled>${copy.sampleLoading}</button>`))
+  }
 })
 
 test('the expression panel renders sliders that send numeric weight changes', () => {
