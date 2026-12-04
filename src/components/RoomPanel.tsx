@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks'
 import type { JSX } from 'preact'
 import './RoomPanel.css'
-import { Info, Radio, Users } from 'lucide-preact'
+import { Info, Radio } from 'lucide-preact'
 
 type LastSenderProfile = {
   name: string
@@ -12,13 +12,12 @@ type RoomPanelProps = {
   mistAvailable: boolean
   roomId: string
   connected: boolean
-  peers: string[]
   lastSenderProfile?: LastSenderProfile
   onJoin: (roomId: string) => void
   onLeave: () => void
 }
 
-export function RoomPanel({ mistAvailable, roomId, connected, peers, lastSenderProfile, onJoin, onLeave }: RoomPanelProps): JSX.Element {
+export function RoomPanel({ mistAvailable, roomId, connected, lastSenderProfile, onJoin, onLeave }: RoomPanelProps): JSX.Element {
   const [draftRoomId, setDraftRoomId] = useState(roomId)
 
   if (!mistAvailable) {
@@ -47,12 +46,6 @@ export function RoomPanel({ mistAvailable, roomId, connected, peers, lastSenderP
             </span>
           </span>
           <span class="room-panel__mode">receive-only</span>
-        </div>
-
-        <div class="room-panel__peers">
-          <Users size={15} aria-hidden="true" />
-          <span class="room-panel__peers-label">Connected peers</span>
-          <span class="room-panel__peers-count">{peers.length}</span>
         </div>
 
         {lastSenderProfile && (

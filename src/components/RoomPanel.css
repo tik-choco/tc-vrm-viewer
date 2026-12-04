@@ -97,33 +97,6 @@
   white-space: nowrap;
 }
 
-.room-panel__peers {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-s);
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  color: var(--text-muted);
-  font-size: 0.8rem;
-}
-
-.room-panel__peers svg {
-  color: var(--text-subtle);
-  flex-shrink: 0;
-}
-
-.room-panel__peers-label {
-  flex: 1;
-}
-
-.room-panel__peers-count {
-  font-variant-numeric: tabular-nums;
-  font-weight: 650;
-  color: var(--text);
-}
-
 /* --- Last seen sender mini-card ------------------------------ */
 
 .room-panel__sender {

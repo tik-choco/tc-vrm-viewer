@@ -152,7 +152,6 @@ export function App(): JSX.Element {
   const [mistAvailable, setMistAvailable] = useState(false)
   const [roomId, setRoomId] = useState('')
   const [connected, setConnected] = useState(false)
-  const [peers] = useState<string[]>([])
   const [lastSenderProfile, setLastSenderProfile] = useState<ShareProfile | undefined>(undefined)
 
   const [did, setDid] = useState<string | undefined>(undefined)
@@ -699,7 +698,6 @@ export function App(): JSX.Element {
               mistAvailable={mistAvailable}
               roomId={roomId}
               connected={connected}
-              peers={peers}
               lastSenderProfile={lastSenderProfile}
               onJoin={handleJoinRoom}
               onLeave={handleLeaveRoom}
