@@ -28,6 +28,8 @@ export function canChooseAnotherAnimation(error: ViewerError | undefined): boole
 
 export function FileErrorBanner({ copy, error, hasModel, sampleLoading, onChooseModel, onTrySample, onLoadAnimation }: FileErrorBannerProps) {
   const animationInputRef = useRef<HTMLInputElement>(null)
+  const showSampleAction = canRecoverFromFileError(error, hasModel)
+  const showModelPicker = showSampleAction || (typeof error === 'object' && error.key === 'modelFailed')
   const handleAnimationInput = (event: JSX.TargetedEvent<HTMLInputElement>) => {
     const file = event.currentTarget.files?.[0]
     if (file) onLoadAnimation?.(file)
@@ -39,14 +41,16 @@ export function FileErrorBanner({ copy, error, hasModel, sampleLoading, onChoose
       <div role="alert">
         {typeof error === 'string' ? error : copy[error.key].replace('{file}', () => error.file ?? '')}
       </div>
-      {canRecoverFromFileError(error, hasModel) && (
+      {showModelPicker && (
         <div class="banner__actions">
           <button class="btn btn--sm" type="button" onClick={onChooseModel}>
             {copy.chooseModel}
           </button>
-          <button class="btn btn--primary btn--sm" type="button" onClick={onTrySample} disabled={sampleLoading}>
-            {sampleLoading ? copy.sampleLoading : copy.trySample}
-          </button>
+          {showSampleAction && (
+            <button class="btn btn--primary btn--sm" type="button" onClick={onTrySample} disabled={sampleLoading}>
+              {sampleLoading ? copy.sampleLoading : copy.trySample}
+            </button>
+          )}
         </div>
       )}
       {onLoadAnimation && canChooseAnotherAnimation(error) && (

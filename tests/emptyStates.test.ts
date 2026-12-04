@@ -397,16 +397,21 @@ test('a failed animation import offers to choose another .vrma file in every lan
   }
 })
 
-test('other file errors do not offer the animation picker', () => {
-  const copy = firstUseCopy.en
-  const html = renderToString(h(FileErrorBanner, {
-    copy,
-    error: { key: 'modelFailed', file: 'avatar.vrm' },
-    hasModel: false,
-    sampleLoading: false,
-    onChooseModel: noop,
-    onTrySample: noop,
-    onLoadAnimation: noop,
-  }))
-  assert.ok(!html.includes(copy.chooseAnimation))
+test('a failed model load offers a localized picker with or without an avatar open', () => {
+  for (const copy of Object.values(firstUseCopy)) {
+    for (const hasModel of [false, true]) {
+      const html = renderToString(h(FileErrorBanner, {
+        copy,
+        error: { key: 'modelFailed' },
+        hasModel,
+        sampleLoading: false,
+        onChooseModel: noop,
+        onTrySample: noop,
+        onLoadAnimation: noop,
+      }))
+      assert.ok(html.includes(`<button class="btn btn--sm" type="button">${copy.chooseModel}</button>`))
+      assert.equal(html.includes(copy.trySample), !hasModel)
+      assert.ok(!html.includes(copy.chooseAnimation))
+    }
+  }
 })
