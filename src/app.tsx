@@ -708,6 +708,7 @@ export function App(): JSX.Element {
           )}
           {tab === 'p2p' && (
             <RoomPanel
+              copy={copy}
               mistAvailable={mistAvailable}
               roomId={roomId}
               connected={connected}

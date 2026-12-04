@@ -2,6 +2,7 @@ import { useState } from 'preact/hooks'
 import type { JSX } from 'preact'
 import './RoomPanel.css'
 import { Info, Radio } from 'lucide-preact'
+import type { FirstUseCopy } from '../firstUseCopy.js'
 
 type LastSenderProfile = {
   name: string
@@ -9,6 +10,7 @@ type LastSenderProfile = {
 }
 
 type RoomPanelProps = {
+  copy: FirstUseCopy
   mistAvailable: boolean
   roomId: string
   connected: boolean
@@ -17,8 +19,9 @@ type RoomPanelProps = {
   onLeave: () => void
 }
 
-export function RoomPanel({ mistAvailable, roomId, connected, lastSenderProfile, onJoin, onLeave }: RoomPanelProps): JSX.Element {
+export function RoomPanel({ copy, mistAvailable, roomId, connected, lastSenderProfile, onJoin, onLeave }: RoomPanelProps): JSX.Element {
   const [draftRoomId, setDraftRoomId] = useState(roomId)
+  const [joinFailed, setJoinFailed] = useState(false)
 
   if (!mistAvailable) {
     return (
@@ -76,7 +79,13 @@ export function RoomPanel({ mistAvailable, roomId, connected, lastSenderProfile,
       class="room-panel anim-in"
       onSubmit={(event: JSX.TargetedEvent<HTMLFormElement>) => {
         event.preventDefault()
-        if (draftRoomId.trim()) onJoin(draftRoomId.trim())
+        if (!draftRoomId.trim()) return
+        try {
+          onJoin(draftRoomId.trim())
+          setJoinFailed(false)
+        } catch {
+          setJoinFailed(true)
+        }
       }}
     >
       <div class="field">
@@ -95,10 +104,17 @@ export function RoomPanel({ mistAvailable, roomId, connected, lastSenderProfile,
       <button type="submit" class="btn btn--primary btn--block">
         Join (receive-only)
       </button>
-      <p class="room-panel__hint">
-        <Info size={14} aria-hidden="true" />
-        <span>Joining uses a peer-to-peer connection to receive shared models. Local models stay on your device.</span>
-      </p>
+      {joinFailed ? (
+        <p class="room-panel__hint room-panel__hint--error" role="alert">
+          <Info size={14} aria-hidden="true" />
+          <span>{copy.roomJoinFailed}</span>
+        </p>
+      ) : (
+        <p class="room-panel__hint">
+          <Info size={14} aria-hidden="true" />
+          <span>Joining uses a peer-to-peer connection to receive shared models. Local models stay on your device.</span>
+        </p>
+      )}
     </form>
   )
 }

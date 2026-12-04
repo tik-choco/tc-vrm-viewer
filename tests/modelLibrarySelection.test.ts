@@ -13,7 +13,7 @@ import { ensureSharedDidIdentity } from '../src/profile/didIdentity.js'
 register('../../tests/ignoreCss.mjs', import.meta.url)
 const mocksUrl = new URL('../../tests/modelLibraryMocks.mjs', import.meta.url)
 register(mocksUrl)
-const { models, viewer, rooms, mistEvents, deliver } = await import(mocksUrl.href)
+const { models, viewer, rooms, joinFailures, mistEvents, deliver } = await import(mocksUrl.href)
 const { App } = await import('../src/app.js')
 const { FileErrorBanner } = await import('../src/components/FileErrorBanner.js')
 const { MetaPanel } = await import('../src/components/MetaPanel.js')
@@ -73,6 +73,11 @@ async function mountViewer() {
     storageTree = TcStorageImportPanel(props)
     return null
   }
+  let roomTree: VNode
+  function Room(props: Parameters<typeof RoomPanel>[0]) {
+    roomTree = RoomPanel(props)
+    return null
+  }
   function Viewer() {
     // Run the app and Storage hooks with a stubbed viewer and no DOM output.
     tree = App()
@@ -80,7 +85,9 @@ async function mountViewer() {
     assert.ok(host && typeof host !== 'function')
     host.current = {}
     const storagePanel = findNode(tree, TcStorageImportPanel)
-    return storagePanel ? h(StorageImport, storagePanel.props) : null
+    if (storagePanel) return h(StorageImport, storagePanel.props)
+    const roomPanel = findNode(tree, RoomPanel)
+    return roomPanel ? h(Room, roomPanel.props) : null
   }
 
   const container = {} as HTMLElement
@@ -123,6 +130,20 @@ async function mountViewer() {
       })
       return (await sent)[0]
     },
+    typeRoomId: (value: string) => act(() => {
+      const input = findNode<{ onInput: (event: unknown) => void }>(roomTree, 'input')
+      assert.ok(input)
+      input.props.onInput({ currentTarget: { value } })
+    }),
+    submitRoom: () => act(() => {
+      const form = findNode<{ onSubmit: (event: unknown) => void }>(roomTree, 'form')
+      assert.ok(form)
+      form.props.onSubmit({ preventDefault: () => {} })
+    }),
+    joinAlert: () => {
+      const alert = findNode<{ role?: string; children: ComponentChildren }>(roomTree, 'p', (props) => props.role === 'alert')
+      return alert && findNode<{ children: string }>(alert.props.children, 'span')?.props.children
+    },
     select: propsOf(ModelLibrary).onSelect,
     error: () => propsOf(FileErrorBanner).error,
     assertShown,
@@ -160,6 +181,25 @@ test('a live room still receives models through share requests, a new link, and 
     deliver({ type: 'file-share', roomId: 'live-room', file: { ...second, name: 'After leaving Storage.glb' } })
   })
   assert.ok(app.propsOf(ModelLibrary).models.some(({ name }) => name === 'After leaving Storage.glb'))
+})
+
+test('a failed live room join shows a message and can be retried', async (t) => {
+  const app = await mountViewer()
+  t.after(app.unmount)
+  rooms.clear()
+
+  await app.openTab(firstUseCopy.en.p2p)
+  await app.typeRoomId('flaky-room')
+  joinFailures.add('flaky-room')
+  await app.submitRoom()
+  assert.equal(app.joinAlert(), firstUseCopy.en.roomJoinFailed)
+  assert.equal(app.propsOf(RoomPanel).connected, false)
+  assert.equal(rooms.size, 0)
+
+  await app.submitRoom()
+  assert.equal(app.propsOf(RoomPanel).connected, true)
+  assert.deepEqual([...rooms], ['flaky-room'])
+  assert.equal(app.joinAlert(), undefined)
 })
 
 test('a failed Library load leaves the displayed model highlighted and saved for restore', async (t) => {

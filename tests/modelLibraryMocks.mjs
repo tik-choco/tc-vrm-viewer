@@ -25,7 +25,11 @@ export const mistEvents = new EventEmitter()
 let eventCallback
 export const init_with_config = () => true
 export const register_event_callback = (callback) => { eventCallback = callback }
-export const join_room = (roomId) => { rooms.add(roomId) }
+export const joinFailures = new Set()
+export const join_room = (roomId) => {
+  if (joinFailures.delete(roomId)) throw new Error(`Cannot join ${roomId}`)
+  rooms.add(roomId)
+}
 export const leave_all_rooms = () => rooms.clear()
 export const leave_room = (roomId) => roomId == null ? leave_all_rooms() : rooms.delete(roomId)
 export const send_message = (_nodeId, bytes) => mistEvents.emit('message', JSON.parse(new TextDecoder().decode(bytes)))
