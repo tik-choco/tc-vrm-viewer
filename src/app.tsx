@@ -608,6 +608,9 @@ export function App(): JSX.Element {
               onChange={handleExpressionChange}
               autoBlink={autoBlink}
               onToggleAutoBlink={handleToggleAutoBlink}
+              sampleLoading={sampleLoading}
+              onChooseModel={() => modelPickerRef.current?.click()}
+              onTrySample={handleTrySample}
             />
           )}
           {tab === 'animation' && (

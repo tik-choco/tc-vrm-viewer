@@ -963,6 +963,13 @@ a {
   max-width: 22ch;
 }
 
+.empty-state__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.4rem;
+}
+
 /* ------------------------------------------------------------
    Shared primitives — switch (real checkbox underneath)
 ------------------------------------------------------------ */

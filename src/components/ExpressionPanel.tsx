@@ -11,9 +11,12 @@ type ExpressionPanelProps = {
   onChange: (name: string, weight: number) => void
   autoBlink: boolean
   onToggleAutoBlink: (enabled: boolean) => void
+  sampleLoading?: boolean
+  onChooseModel?: () => void
+  onTrySample?: () => void
 }
 
-export function ExpressionPanel({ copy = firstUseCopy.en, hasModel, expressionNames, weights, onChange, autoBlink, onToggleAutoBlink }: ExpressionPanelProps): JSX.Element {
+export function ExpressionPanel({ copy = firstUseCopy.en, hasModel, expressionNames, weights, onChange, autoBlink, onToggleAutoBlink, sampleLoading = false, onChooseModel, onTrySample }: ExpressionPanelProps): JSX.Element {
   if (expressionNames.length === 0) {
     return (
       <div class="empty-state">
@@ -25,6 +28,20 @@ export function ExpressionPanel({ copy = firstUseCopy.en, hasModel, expressionNa
             ? copy.noExpressions
             : copy.expressionsEmpty}
         </p>
+        {!hasModel && (onChooseModel || onTrySample) && (
+          <div class="empty-state__actions">
+            {onChooseModel && (
+              <button type="button" class="btn btn--sm" onClick={onChooseModel}>
+                {copy.chooseModel}
+              </button>
+            )}
+            {onTrySample && (
+              <button type="button" class="btn btn--primary btn--sm" onClick={onTrySample} disabled={sampleLoading}>
+                {sampleLoading ? copy.sampleLoading : copy.trySample}
+              </button>
+            )}
+          </div>
+        )}
       </div>
     )
   }

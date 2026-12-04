@@ -73,8 +73,33 @@ test('the expression panel explains how to load a model when none is loaded', ()
   assert.match(html, /Drop a \.vrm with expressions in the sidebar, or use Choose a file to see its sliders\./)
 })
 
+test('the expression panel offers localized model and sample shortcuts when none is loaded', () => {
+  let chosen = 0
+  let sampled = 0
+  const shortcuts = { onChooseModel: () => { chosen++ }, onTrySample: () => { sampled++ } }
+  for (const [locale, modelLabel, sampleLabel, loadingLabel] of [
+    ['en', 'Choose a file', 'Try a sample avatar', 'Loading sample avatar…'],
+    ['ja', 'モデルファイルを選択', 'サンプルアバターを試す', 'サンプルアバターを読み込み中…'],
+    ['zh-Hans', '选择模型文件', '试用示例虚拟形象', '正在加载示例虚拟形象…'],
+  ] as const) {
+    const copy = firstUseCopy[locale]
+    const html = renderToString(h(ExpressionPanel, { ...expressionProps, ...shortcuts, copy }))
+    assert.ok(html.includes(`<button type="button" class="btn btn--sm">${modelLabel}</button>`))
+    assert.ok(html.includes(`<button type="button" class="btn btn--primary btn--sm">${sampleLabel}</button>`))
+    const pending = renderToString(h(ExpressionPanel, { ...expressionProps, ...shortcuts, copy, sampleLoading: true }))
+    assert.ok(pending.includes(`class="btn btn--primary btn--sm" disabled>${loadingLabel}</button>`))
+  }
+
+  const panel = ExpressionPanel({ ...expressionProps, ...shortcuts })
+  const [, , actions] = panel.props.children
+  const [choose, sample] = actions.props.children
+  choose.props.onClick()
+  sample.props.onClick()
+  assert.deepEqual([chosen, sampled], [1, 1])
+})
+
 test('the expression panel explains why a loaded model has no sliders', () => {
-  const html = renderToString(h(ExpressionPanel, { ...expressionProps, hasModel: true }))
+  const html = renderToString(h(ExpressionPanel, { ...expressionProps, hasModel: true, onChooseModel: noop, onTrySample: noop }))
   assert.match(html, /This model has no adjustable facial expressions, so no sliders are available\./)
   assert.doesNotMatch(html, /Choose a file|type="range"/)
 })
