@@ -41,6 +41,8 @@ const english = {
   unsupportedFormat: '{file} uses an unsupported format. Open a .vrm or .glb model, or import a bundle JSON file. In VRoid Studio, use Export VRM to create a .vrm file.',
   importFailed: 'Failed to import {file}',
   animationFailed: 'Failed to load animation {file}',
+  webglUnavailableTitle: '3D view unavailable',
+  webglUnavailable: 'Your browser or device has WebGL turned off, so avatars can’t be displayed. Turn on hardware acceleration in your browser settings, or try another browser or device.',
 }
 
 export type FirstUseCopy = typeof english
@@ -92,6 +94,8 @@ export const firstUseCopy: Record<Language, FirstUseCopy> = {
     unsupportedFormat: '{file} は対応していない形式です。.vrm または .glb のモデルを開くか、バンドル JSON をインポートしてください。VRoid Studio では「VRMエクスポート」で .vrm ファイルを作成できます。',
     importFailed: '{file} をインポートできませんでした',
     animationFailed: 'アニメーション {file} を読み込めませんでした',
+    webglUnavailableTitle: '3D表示を利用できません',
+    webglUnavailable: 'お使いのブラウザーまたは端末で WebGL が無効になっているため、アバターを表示できません。ブラウザーの設定でハードウェアアクセラレーションを有効にするか、別のブラウザーや端末でお試しください。',
   },
   'zh-Hans': {
     language: '语言',
@@ -133,6 +137,8 @@ export const firstUseCopy: Record<Language, FirstUseCopy> = {
     unsupportedFormat: '{file} 的格式不受支持。请打开 .vrm 或 .glb 模型，或导入 JSON 文件包。在 VRoid Studio 中，可以使用「导出 VRM」生成 .vrm 文件。',
     importFailed: '无法导入 {file}',
     animationFailed: '无法加载动画 {file}',
+    webglUnavailableTitle: '无法使用 3D 视图',
+    webglUnavailable: '你的浏览器或设备已停用 WebGL，因此无法显示虚拟形象。请在浏览器设置中启用硬件加速，或换用其他浏览器或设备。',
   },
 }
 

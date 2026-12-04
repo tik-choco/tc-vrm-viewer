@@ -15,6 +15,8 @@ import { ProfilePanel } from './components/ProfilePanel.js'
 import { TcStorageImportPanel } from './components/TcStorageImportPanel.js'
 import { createViewerScene, frameModel, resetDefaultView, startRenderLoop, type ViewerScene } from './viewer/scene.js'
 import { ResetCameraButton } from './components/ResetCameraButton.js'
+import { WebGLUnavailableNotice } from './components/WebGLUnavailableNotice.js'
+import { isWebGLAvailable } from './viewer/webglSupport.js'
 import { disposeModel, loadModelFromBytes, vrmMetaSummary, type LoadedModel, type VrmMeta } from './viewer/vrmLoader.js'
 import { createAutoBlink, getExpressionWeight, listExpressionNames, setExpressionWeight } from './viewer/expressions.js'
 import { createSampleAnimation, loadVrmAnimationFromBytes, playVrmAnimation, type VRMAnimation, type VrmAnimationHandle } from './viewer/vrmAnimation.js'
@@ -93,6 +95,16 @@ function resolveTheme(theme: Theme): 'light' | 'dark' {
   return theme
 }
 
+/** Some devices report WebGL support but still fail to create a renderer, so guard setup too. */
+function tryCreateViewerScene(host: HTMLElement): ViewerScene | null {
+  try {
+    return createViewerScene(host)
+  } catch (err) {
+    console.error(err)
+    return null
+  }
+}
+
 export function App(): JSX.Element {
   const canvasHostRef = useRef<HTMLDivElement | null>(null)
   const modelPickerRef = useRef<HTMLInputElement>(null)
@@ -118,6 +130,7 @@ export function App(): JSX.Element {
   const [tab, setTab] = useState<Tab>('meta')
   const expressionsTabRef = useRef<HTMLButtonElement>(null)
   const [error, setError] = useState<ViewerError>()
+  const [webglUnavailable, setWebglUnavailable] = useState(false)
   const [language, setLanguage] = useState(getInitialLanguage)
   const copy = getFirstUseCopy(language)
 
@@ -165,8 +178,13 @@ export function App(): JSX.Element {
   }, [theme])
 
   useEffect(() => {
-    if (!canvasHostRef.current) return
-    const viewer = createViewerScene(canvasHostRef.current)
+    const host = canvasHostRef.current
+    if (!host) return
+    const viewer = isWebGLAvailable() ? tryCreateViewerScene(host) : null
+    if (!viewer) {
+      setWebglUnavailable(true)
+      return
+    }
     viewerRef.current = viewer
     viewer.applyTheme(resolveTheme(theme))
     const stop = startRenderLoop(viewer, (delta) => {
@@ -549,7 +567,9 @@ export function App(): JSX.Element {
       <div class="app-body">
         <main class="viewer-host" ref={canvasHostRef}>
           <ResetCameraButton copy={copy} hasModel={Boolean(meta)} onReset={handleResetCamera} />
-          {meta ? (
+          {webglUnavailable ? (
+            <WebGLUnavailableNotice copy={copy} />
+          ) : meta ? (
             <div class="viewer-hint">
               {isSampleModel && expressionNames.length > 0 && tab !== 'expressions' && (
                 <button class="btn btn--primary btn--sm" type="button" onClick={() => {

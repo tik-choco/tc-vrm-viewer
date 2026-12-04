@@ -634,6 +634,14 @@ a {
   pointer-events: auto;
 }
 
+.viewer-hint--error {
+  width: auto;
+  max-width: min(32rem, calc(100% - 2 * var(--space-4)));
+  border-radius: var(--radius-m);
+  font-size: 0.85rem;
+  color: var(--text);
+}
+
 .viewer-hint__touch {
   display: none;
 }
