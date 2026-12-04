@@ -4,6 +4,7 @@ export type Language = keyof typeof languageNames
 const english = {
   language: 'Language',
   subtitle: 'Private, in-browser VRM avatar viewer',
+  mobileSubtitle: 'Private, in-browser VRM viewer',
   panels: 'Panels',
   resetCamera: 'Reset camera',
   meta: 'Model Details',
@@ -61,6 +62,7 @@ export const firstUseCopy: Record<Language, FirstUseCopy> = {
   ja: {
     language: '言語',
     subtitle: 'ブラウザーで使えるプライベートなVRMアバタービューアー',
+    mobileSubtitle: 'ブラウザー内で使えるプライベートなVRMビューアー',
     panels: 'パネル',
     resetCamera: 'カメラをリセット',
     meta: 'モデル詳細',
@@ -108,6 +110,7 @@ export const firstUseCopy: Record<Language, FirstUseCopy> = {
   'zh-Hans': {
     language: '语言',
     subtitle: '在浏览器中使用的私密 VRM 虚拟形象查看器',
+    mobileSubtitle: '浏览器内的私密 VRM 查看器',
     panels: '面板',
     resetCamera: '重置视角',
     meta: '模型详情',

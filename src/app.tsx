@@ -498,7 +498,10 @@ export function App(): JSX.Element {
           </span>
           <div>
             <div class="app-bar__title">TC Avatar</div>
-            <div class="app-bar__subtitle">{copy.subtitle}</div>
+            <div class="app-bar__subtitle">
+              <span class="app-bar__subtitle-full">{copy.subtitle}</span>
+              <span class="app-bar__subtitle-short">{copy.mobileSubtitle}</span>
+            </div>
           </div>
         </div>
         <div class="app-bar__spacer" />

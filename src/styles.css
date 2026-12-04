@@ -487,10 +487,8 @@ a {
   white-space: nowrap;
 }
 
-@media (max-width: 480px) {
-  .app-bar__subtitle {
-    display: none;
-  }
+.app-bar__subtitle-short {
+  display: none;
 }
 
 .app-bar__spacer {
@@ -513,7 +511,7 @@ a {
   font-size: 0.8rem;
 }
 
-@media (max-width: 440px) {
+@media (max-width: 480px) {
   .app-shell {
     grid-template-rows: auto 1fr;
   }
@@ -521,6 +519,18 @@ a {
   .app-bar {
     flex-wrap: wrap;
     padding-block: var(--space-2);
+  }
+
+  .app-bar__subtitle {
+    white-space: normal;
+  }
+
+  .app-bar__subtitle-full {
+    display: none;
+  }
+
+  .app-bar__subtitle-short {
+    display: inline;
   }
 }
 
