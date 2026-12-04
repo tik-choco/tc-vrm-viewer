@@ -112,6 +112,7 @@ export function App(): JSX.Element {
   const viewerRef = useRef<ViewerScene | null>(null)
   const currentModelRef = useRef<LoadedModel | undefined>(undefined)
   const modelLoadIdRef = useRef(0)
+  const localModelChosenRef = useRef(false)
   const autoBlinkStepRef = useRef<((delta: number) => void) | null>(null)
   const mistRef = useRef<MistModule | undefined>(undefined)
   const animationHandleRef = useRef<VrmAnimationHandle | null>(null)
@@ -212,9 +213,10 @@ export function App(): JSX.Element {
   useEffect(() => {
     listLibraryModels()
       .then((loaded) => {
-        setModels(loaded)
+        setModels((current) => [...current, ...loaded.filter((model) => !current.some(({ id }) => id === model.id))])
+        if (localModelChosenRef.current || modelLoadIdRef.current !== 0) return
         if (loaded.length === 0) {
-          if (!viewerRef.current || modelLoadIdRef.current !== 0 || !shouldAutoLoadSample(window.location)) return
+          if (!viewerRef.current || !shouldAutoLoadSample(window.location)) return
           void handleTrySample()
           const url = new URL(window.location.href)
           if (url.searchParams.has('sample')) url.searchParams.delete('sample')
@@ -334,6 +336,7 @@ export function App(): JSX.Element {
   }
 
   const handleFiles = async (files: File[]) => {
+    if (files.some((file) => getModelFileRoute(file.name) === 'model')) localModelChosenRef.current = true
     for (const file of files) {
       const route = getModelFileRoute(file.name)
       if (route === 'unsupportedFormat') {
