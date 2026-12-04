@@ -347,6 +347,7 @@ export function App(): JSX.Element {
         if (route === 'bundle') {
           const text = await file.text()
           const modelFiles = parseBundleJson(text)
+          if (modelFiles.length === 0) throw new Error('Bundle contains no importable models')
           for (const modelFile of modelFiles) {
             const dataUrl = bytesToDataUrl(modelFile.bytes, modelFile.mimeType)
             const checksum = await checksumOf(modelFile.bytes)
