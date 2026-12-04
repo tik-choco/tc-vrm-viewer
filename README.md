@@ -15,7 +15,12 @@ Built with Preact · TypeScript · Vite · three.js / [@pixiv/three-vrm](https:/
 
 - 🎭 **Instant preview** — drag & drop a `.vrm` file (or pick one) and orbit
   around it with lighting and a ground grid.
-- 🙂 **Expression control** — live blend-shape sliders plus an idle auto-blink.
+- 🙂 **Expression control** — live blend-shape sliders, one-tap expression
+  presets (happy, angry, sad, relaxed, surprised) when the model has them, and
+  an idle auto-blink.
+- 🎬 **Animation playback** — drop a `.vrma` animation onto the file area or
+  load one from the **Animation** tab; it plays on your avatar. A built-in
+  sample animation is also available.
 - 🗂️ **Local library** — imported models are kept in IndexedDB, so they are one
   click away next time.
 - 🌗 **Light & dark themes** — light by default, with a one-tap toggle that is
@@ -30,6 +35,7 @@ Built with Preact · TypeScript · Vite · three.js / [@pixiv/three-vrm](https:/
 | --- | --- | --- |
 | Local `.vrm` / `.glb` file | **Choose a file**, or drop it onto the file area | None — read on your device |
 | Exported tc-storage bundle (`.json`) | **Choose a file**, or drop it onto the file area | None — read on your device |
+| Local `.vrma` animation | **Animation** tab, or drop it onto the file area | None — read on your device |
 | Models already in **Library** | **Library** | None — stored in your browser |
 | tc-storage share link | **Storage** tab | Network — the model is downloaded from other peers |
 | Live room | **Live room** tab | Network — the model is received from the sender in the room |
