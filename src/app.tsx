@@ -33,6 +33,7 @@ import { getEffectiveProfile, loadSharedProfile, saveSharedProfile, type SharedP
 
 type Tab = 'meta' | 'expressions' | 'animation' | 'p2p' | 'profile' | 'import'
 type ReportFileResult = (error: ViewerError | undefined) => void
+type ModelLoadOptions = { libraryId?: string; reportResult?: ReportFileResult }
 
 const TABS: { id: Tab; icon: typeof Info }[] = [
   { id: 'meta', icon: Info },
@@ -271,7 +272,11 @@ export function App(): JSX.Element {
     setAnimationPlaying(true)
   }
 
-  const showModel = async (source: Uint8Array | URL, fileName: string, reportResult: ReportFileResult = setError) => {
+  const showModel = async (
+    source: Uint8Array | URL | string,
+    fileName: string,
+    { libraryId, reportResult = setError }: ModelLoadOptions = {},
+  ) => {
     const viewer = viewerRef.current
     if (!viewer) return
     const loadId = ++modelLoadIdRef.current
@@ -283,7 +288,7 @@ export function App(): JSX.Element {
         bytes = new Uint8Array(await response.arrayBuffer())
         if (viewerRef.current !== viewer || modelLoadIdRef.current !== loadId) return
       } else {
-        bytes = source
+        bytes = typeof source === 'string' ? bytesFromDataUrl(source) : source
       }
       const model = await loadModelFromBytes(bytes)
       if (viewerRef.current !== viewer || modelLoadIdRef.current !== loadId) {
@@ -296,7 +301,6 @@ export function App(): JSX.Element {
       currentModelRef.current = model
       viewer.scene.add(model.scene)
       setIsSampleModel(source instanceof URL)
-      if (source instanceof URL) setSelectedId(undefined)
 
       if (model.kind === 'vrm') {
         if (previous?.kind === 'gltf') viewer.controls.reset()
@@ -317,6 +321,8 @@ export function App(): JSX.Element {
         idleMotionStepRef.current = null
         setAnimationPlaying(false)
       }
+      setSelectedId(libraryId)
+      if (libraryId) setLastModelId(libraryId)
       reportResult(undefined)
       return model
     } catch {
@@ -370,7 +376,7 @@ export function App(): JSX.Element {
           reportBatchResult(undefined)
         } else {
           const bytes = new Uint8Array(await file.arrayBuffer())
-          const model = await showModel(bytes, file.name, reportBatchResult)
+          const model = await showModel(bytes, file.name, { reportResult: reportBatchResult })
           if (!model) continue
           const dataUrl = bytesToDataUrl(bytes, 'model/gltf-binary')
           const checksum = await checksumOf(bytes)
@@ -387,15 +393,9 @@ export function App(): JSX.Element {
     if (hasResult && fileBatchIdRef.current === batchId) setError(batchError)
   }
 
-  const handleSelectModel = async (model: FileRecord) => {
+  const handleSelectModel = (model: FileRecord) => {
     if (!model.dataUrl) return
-    setSelectedId(model.id)
-    setLastModelId(model.id)
-    const commaIndex = model.dataUrl.indexOf(',')
-    const binary = atob(model.dataUrl.slice(commaIndex + 1))
-    const bytes = new Uint8Array(binary.length)
-    for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index)
-    await showModel(bytes, model.name)
+    return showModel(model.dataUrl, model.name, { libraryId: model.id })
   }
 
   const handleImportTcStorageFile = async (file: FileRecord) => {
@@ -404,9 +404,7 @@ export function App(): JSX.Element {
     const checksum = file.checksum || (await checksumOf(bytes))
     const record = await addModelToLibrary({ name: file.name, mimeType: file.mimeType || 'model/gltf-binary', size: file.size, dataUrl: file.dataUrl, checksum })
     setModels((prev) => [record, ...prev])
-    setSelectedId(record.id)
-    setLastModelId(record.id)
-    await showModel(bytes, record.name)
+    await showModel(bytes, record.name, { libraryId: record.id })
   }
 
   const handleRemoveModel = async (model: FileRecord) => {
