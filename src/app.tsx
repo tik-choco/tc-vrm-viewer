@@ -656,6 +656,7 @@ export function App(): JSX.Element {
               isPlaying={animationPlaying}
               hasModel={currentModelRef.current?.kind === 'vrm'}
               sampleLoading={sampleLoading}
+              onChooseModel={() => modelPickerRef.current?.click()}
               onTrySample={handleTrySample}
               onPlaySample={() => selectAnimation('Sample sway', createSampleAnimation())}
               onLoadFile={handleLoadAnimationFile}

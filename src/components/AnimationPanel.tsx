@@ -9,6 +9,7 @@ type AnimationPanelProps = {
   isPlaying: boolean
   hasModel: boolean
   sampleLoading: boolean
+  onChooseModel?: () => void
   onTrySample: () => void
   onPlaySample: () => void
   onLoadFile: (file: File) => void
@@ -16,7 +17,7 @@ type AnimationPanelProps = {
   onClear: () => void
 }
 
-export function AnimationPanel({ copy = firstUseCopy.en, animationName, isPlaying, hasModel, sampleLoading, onTrySample, onPlaySample, onLoadFile, onTogglePlaying, onClear }: AnimationPanelProps): JSX.Element {
+export function AnimationPanel({ copy = firstUseCopy.en, animationName, isPlaying, hasModel, sampleLoading, onChooseModel, onTrySample, onPlaySample, onLoadFile, onTogglePlaying, onClear }: AnimationPanelProps): JSX.Element {
   const handleInputChange = (event: JSX.TargetedEvent<HTMLInputElement>) => {
     const file = event.currentTarget.files?.[0]
     if (file) onLoadFile(file)
@@ -75,7 +76,12 @@ export function AnimationPanel({ copy = firstUseCopy.en, animationName, isPlayin
         </p>
       )}
       {!hasModel && (
-        <div>
+        <div class="empty-state__actions">
+          {onChooseModel && (
+            <button type="button" class="btn btn--sm" onClick={onChooseModel}>
+              {copy.chooseModel}
+            </button>
+          )}
           <button class="btn btn--primary btn--sm" type="button" onClick={onTrySample} disabled={sampleLoading}>
             {sampleLoading ? copy.sampleLoading : copy.trySample}
           </button>

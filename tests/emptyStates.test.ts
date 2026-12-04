@@ -222,6 +222,48 @@ test('the animation panel offers a sample avatar with or without an animation se
   assert.match(withModel, /Play sample animation/)
 })
 
+test('the animation panel offers localized model and sample shortcuts when no avatar is loaded', () => {
+  let chosen = 0
+  let sampled = 0
+  const props = {
+    isPlaying: false, hasModel: false, sampleLoading: false,
+    onChooseModel: () => { chosen++ }, onTrySample: () => { sampled++ },
+    onPlaySample: noop, onLoadFile: noop, onTogglePlaying: noop, onClear: noop,
+  }
+  for (const [locale, modelLabel, sampleLabel] of [
+    ['en', 'Choose a file', 'Try a sample avatar'],
+    ['ja', 'モデルファイルを選択', 'サンプルアバターを試す'],
+    ['zh-Hans', '选择模型文件', '试用示例虚拟形象'],
+  ] as const) {
+    const copy = firstUseCopy[locale]
+    for (const animationName of [undefined, 'Walk']) {
+      const html = renderToString(h(AnimationPanel, { ...props, copy, animationName }))
+      assert.ok(html.includes(`<div class="empty-state__actions"><button type="button" class="btn btn--sm">${modelLabel}</button><button class="btn btn--primary btn--sm" type="button">${sampleLabel}</button></div>`))
+    }
+  }
+
+  const buttons: { props: { onClick: () => void, children: unknown } }[] = []
+  const collect = (node: unknown): void => {
+    if (Array.isArray(node)) return node.forEach(collect)
+    if (!node || typeof node !== 'object' || !('props' in node)) return
+    const vnode = node as { type: unknown, props: { onClick: () => void, children: unknown } }
+    if (vnode.type === 'button') buttons.push(vnode)
+    collect(vnode.props.children)
+  }
+  collect(AnimationPanel(props))
+  const byLabel = (label: string) => buttons.find((button) => [button.props.children].flat().includes(label))
+  byLabel('Choose a file')!.props.onClick()
+  assert.deepEqual([chosen, sampled], [1, 0])
+  byLabel('Try a sample avatar')!.props.onClick()
+  assert.deepEqual([chosen, sampled], [1, 1])
+
+  const withModel = renderToString(h(AnimationPanel, { ...props, hasModel: true }))
+  assert.doesNotMatch(withModel, /Choose a file|Try a sample avatar/)
+  const withoutHandler = renderToString(h(AnimationPanel, { ...props, onChooseModel: undefined }))
+  assert.doesNotMatch(withoutHandler, /Choose a file/)
+  assert.match(withoutHandler, /Try a sample avatar/)
+})
+
 test('the share import panel offers both share-link and local-file guidance', () => {
   const html = renderToString(h(TcStorageImportPanel, {
     mistAvailable: true,
