@@ -271,3 +271,37 @@ test('the unsupported format error offers the sample avatar in every language', 
     }
   }
 })
+
+test('a failed animation import offers to choose another .vrma file in every language', () => {
+  for (const copy of Object.values(firstUseCopy)) {
+    for (const hasModel of [false, true]) {
+      const html = renderToString(h(FileErrorBanner, {
+        copy,
+        error: { key: 'animationFailed', file: 'broken.vrma' },
+        hasModel,
+        sampleLoading: false,
+        onChooseModel: noop,
+        onTrySample: noop,
+        onLoadAnimation: noop,
+      }))
+      assert.ok(html.includes(copy.animationFailed.replace('{file}', 'broken.vrma')))
+      assert.ok(html.includes(`<button class="btn btn--primary btn--sm" type="button">${copy.chooseAnimation}</button>`))
+      assert.match(html, /<input type="file" accept="\.vrma" hidden tabindex="-1"\s*\/?>/)
+      assert.ok(!html.includes(copy.chooseModel))
+    }
+  }
+})
+
+test('other file errors do not offer the animation picker', () => {
+  const copy = firstUseCopy.en
+  const html = renderToString(h(FileErrorBanner, {
+    copy,
+    error: { key: 'modelFailed', file: 'avatar.vrm' },
+    hasModel: false,
+    sampleLoading: false,
+    onChooseModel: noop,
+    onTrySample: noop,
+    onLoadAnimation: noop,
+  }))
+  assert.ok(!html.includes(copy.chooseAnimation))
+})

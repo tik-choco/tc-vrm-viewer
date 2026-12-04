@@ -1,3 +1,5 @@
+import type { JSX } from 'preact'
+import { useRef } from 'preact/hooks'
 import type { FirstUseCopy } from '../firstUseCopy.js'
 
 type FileError = 'libraryFailed' | 'sampleFailed' | 'modelFailed' | 'importFailed' | 'animationFailed' | 'unsupportedFormat'
@@ -10,6 +12,7 @@ type FileErrorBannerProps = {
   sampleLoading: boolean
   onChooseModel: () => void
   onTrySample: () => void
+  onLoadAnimation?: (file: File) => void
 }
 
 export function canRecoverFromFileError(error: ViewerError | undefined, hasModel: boolean): boolean {
@@ -19,7 +22,18 @@ export function canRecoverFromFileError(error: ViewerError | undefined, hasModel
   )
 }
 
-export function FileErrorBanner({ copy, error, hasModel, sampleLoading, onChooseModel, onTrySample }: FileErrorBannerProps) {
+export function canChooseAnotherAnimation(error: ViewerError | undefined): boolean {
+  return typeof error === 'object' && error.key === 'animationFailed'
+}
+
+export function FileErrorBanner({ copy, error, hasModel, sampleLoading, onChooseModel, onTrySample, onLoadAnimation }: FileErrorBannerProps) {
+  const animationInputRef = useRef<HTMLInputElement>(null)
+  const handleAnimationInput = (event: JSX.TargetedEvent<HTMLInputElement>) => {
+    const file = event.currentTarget.files?.[0]
+    if (file) onLoadAnimation?.(file)
+    event.currentTarget.value = ''
+  }
+
   return (
     <div class="banner banner--error">
       <div role="alert">
@@ -33,6 +47,14 @@ export function FileErrorBanner({ copy, error, hasModel, sampleLoading, onChoose
           <button class="btn btn--primary btn--sm" type="button" onClick={onTrySample} disabled={sampleLoading}>
             {sampleLoading ? copy.sampleLoading : copy.trySample}
           </button>
+        </div>
+      )}
+      {onLoadAnimation && canChooseAnotherAnimation(error) && (
+        <div class="banner__actions">
+          <button class="btn btn--primary btn--sm" type="button" onClick={() => animationInputRef.current?.click()}>
+            {copy.chooseAnimation}
+          </button>
+          <input ref={animationInputRef} type="file" accept=".vrma" hidden tabIndex={-1} onChange={handleAnimationInput} />
         </div>
       )}
     </div>

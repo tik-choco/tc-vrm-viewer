@@ -603,6 +603,7 @@ export function App(): JSX.Element {
               sampleLoading={sampleLoading}
               onChooseModel={() => modelPickerRef.current?.click()}
               onTrySample={handleTrySample}
+              onLoadAnimation={handleLoadAnimationFile}
             />
           )}
           <ModelLibrary copy={copy} models={models} selectedId={selectedId} onSelect={handleSelectModel} onRemove={handleRemoveModel} />
