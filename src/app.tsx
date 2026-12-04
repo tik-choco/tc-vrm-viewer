@@ -1,3 +1,5 @@
+import { canRecoverFromFileError, FileErrorBanner, type ViewerError } from './components/FileErrorBanner.js'
+import { getModelFileRoute } from './modelFileRoute.js'
 import { useEffect, useRef, useState } from 'preact/hooks'
 import type { JSX } from 'preact'
 import { Box, FileText, Film, FolderDown, Info, Monitor, Moon, Smile, Sun, User, Wifi } from 'lucide-preact'
@@ -36,7 +38,6 @@ const TABS: { id: Tab; icon: typeof Info }[] = [
   { id: 'import', icon: FolderDown },
 ]
 
-type FileError = 'libraryFailed' | 'sampleFailed' | 'modelFailed' | 'importFailed' | 'animationFailed'
 
 const LAST_MODEL_STORAGE_KEY = 'tcvrm-last-model-id'
 
@@ -115,7 +116,7 @@ export function App(): JSX.Element {
   const [animationPlaying, setAnimationPlaying] = useState(false)
   const [tab, setTab] = useState<Tab>('meta')
   const expressionsTabRef = useRef<HTMLButtonElement>(null)
-  const [error, setError] = useState<string | { key: FileError; file?: string }>()
+  const [error, setError] = useState<ViewerError>()
   const [language, setLanguage] = useState(getInitialLanguage)
   const copy = getFirstUseCopy(language)
 
@@ -305,8 +306,13 @@ export function App(): JSX.Element {
 
   const handleFiles = async (files: File[]) => {
     for (const file of files) {
+      const route = getModelFileRoute(file.name)
+      if (route === 'unsupportedFormat') {
+        setError({ key: route, file: file.name })
+        continue
+      }
       try {
-        if (file.name.toLowerCase().endsWith('.json')) {
+        if (route === 'bundle') {
           const text = await file.text()
           const modelFiles = parseBundleJson(text)
           for (const modelFile of modelFiles) {
@@ -454,9 +460,6 @@ export function App(): JSX.Element {
     return () => URL.revokeObjectURL(url)
   }, [effectiveProfile.avatar])
 
-  const showFileRecovery = !meta && typeof error === 'object' &&
-    (error.key === 'modelFailed' || error.key === 'importFailed')
-
   return (
     <div class="app-shell">
       <header class="app-bar">
@@ -551,7 +554,7 @@ export function App(): JSX.Element {
             </div>
           ) : (
             <div class="viewer-hint viewer-hint--empty">
-              {!showFileRecovery && (
+              {!canRecoverFromFileError(error, false) && (
                 <button class="btn btn--primary btn--sm" type="button" onClick={handleTrySample} disabled={sampleLoading}>
                   {sampleLoading ? copy.sampleLoading : copy.trySample}
                 </button>
@@ -563,21 +566,14 @@ export function App(): JSX.Element {
         <aside class="sidebar">
           <DropZone copy={copy} onFiles={handleFiles} inputRef={modelPickerRef} />
           {error && (
-            <div class="banner banner--error">
-              <div role="alert">
-                {typeof error === 'string' ? error : copy[error.key].replace('{file}', () => error.file ?? '')}
-              </div>
-              {showFileRecovery && (
-                <div class="banner__actions">
-                  <button class="btn btn--sm" type="button" onClick={() => modelPickerRef.current?.click()}>
-                    {copy.chooseModel}
-                  </button>
-                  <button class="btn btn--primary btn--sm" type="button" onClick={handleTrySample} disabled={sampleLoading}>
-                    {sampleLoading ? copy.sampleLoading : copy.trySample}
-                  </button>
-                </div>
-              )}
-            </div>
+            <FileErrorBanner
+              copy={copy}
+              error={error}
+              hasModel={Boolean(meta)}
+              sampleLoading={sampleLoading}
+              onChooseModel={() => modelPickerRef.current?.click()}
+              onTrySample={handleTrySample}
+            />
           )}
           <ModelLibrary copy={copy} models={models} selectedId={selectedId} onSelect={handleSelectModel} onRemove={handleRemoveModel} />
         </aside>

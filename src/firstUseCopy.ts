@@ -37,6 +37,7 @@ const english = {
   libraryFailed: 'Failed to load the library',
   sampleFailed: 'Failed to load the sample avatar',
   modelFailed: 'Failed to load the model file',
+  unsupportedFormat: '{file} uses an unsupported format. Open a .vrm or .glb model, or import a bundle JSON file. In VRoid Studio, use Export VRM to create a .vrm file.',
   importFailed: 'Failed to import {file}',
   animationFailed: 'Failed to load animation {file}',
 }
@@ -86,6 +87,7 @@ export const firstUseCopy: Record<Language, FirstUseCopy> = {
     libraryFailed: 'ライブラリを読み込めませんでした',
     sampleFailed: 'サンプルアバターを読み込めませんでした',
     modelFailed: 'モデルファイルを読み込めませんでした',
+    unsupportedFormat: '{file} は対応していない形式です。.vrm または .glb のモデルを開くか、バンドル JSON をインポートしてください。VRoid Studio では「VRMエクスポート」で .vrm ファイルを作成できます。',
     importFailed: '{file} をインポートできませんでした',
     animationFailed: 'アニメーション {file} を読み込めませんでした',
   },
@@ -125,6 +127,7 @@ export const firstUseCopy: Record<Language, FirstUseCopy> = {
     libraryFailed: '无法加载模型库',
     sampleFailed: '无法加载示例虚拟形象',
     modelFailed: '无法加载模型文件',
+    unsupportedFormat: '{file} 的格式不受支持。请打开 .vrm 或 .glb 模型，或导入 JSON 文件包。在 VRoid Studio 中，可以使用「导出 VRM」生成 .vrm 文件。',
     importFailed: '无法导入 {file}',
     animationFailed: '无法加载动画 {file}',
   },
