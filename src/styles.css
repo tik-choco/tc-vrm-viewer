@@ -638,6 +638,15 @@ a {
   display: none;
 }
 
+.viewer-reset-camera {
+  position: absolute;
+  top: var(--space-4);
+  right: var(--space-4);
+  z-index: 1;
+  background: var(--surface);
+  border-color: var(--border);
+}
+
 @media (pointer: coarse) {
   .viewer-hint__mouse {
     display: none;

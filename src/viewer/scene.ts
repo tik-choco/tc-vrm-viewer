@@ -87,6 +87,13 @@ export function createViewerScene(container: HTMLElement): ViewerScene {
   }
 }
 
+/** Return the camera to the view a VRM avatar is shown with when it loads. */
+export function resetDefaultView({ camera, controls }: ViewerScene): void {
+  controls.target.set(0, 1, 0)
+  camera.position.set(0, 1.3, DEFAULT_CAMERA_DISTANCE)
+  controls.update()
+}
+
 export function frameModel({ camera, controls }: ViewerScene, size: THREE.Vector3): void {
   const aspect = Number.isFinite(camera.aspect) && camera.aspect > 0 ? camera.aspect : 1
   const halfVerticalFov = THREE.MathUtils.degToRad(camera.fov / 2)

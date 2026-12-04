@@ -13,7 +13,8 @@ import { MetaPanel } from './components/MetaPanel.js'
 import { RoomPanel } from './components/RoomPanel.js'
 import { ProfilePanel } from './components/ProfilePanel.js'
 import { TcStorageImportPanel } from './components/TcStorageImportPanel.js'
-import { createViewerScene, frameModel, startRenderLoop, type ViewerScene } from './viewer/scene.js'
+import { createViewerScene, frameModel, resetDefaultView, startRenderLoop, type ViewerScene } from './viewer/scene.js'
+import { ResetCameraButton } from './components/ResetCameraButton.js'
 import { disposeModel, loadModelFromBytes, vrmMetaSummary, type LoadedModel, type VrmMeta } from './viewer/vrmLoader.js'
 import { createAutoBlink, getExpressionWeight, listExpressionNames, setExpressionWeight } from './viewer/expressions.js'
 import { createSampleAnimation, loadVrmAnimationFromBytes, playVrmAnimation, type VRMAnimation, type VrmAnimationHandle } from './viewer/vrmAnimation.js'
@@ -416,6 +417,14 @@ export function App(): JSX.Element {
     idleMotionStepRef.current = model?.kind === 'vrm' ? createIdleMotion(model.vrm) : null
   }
 
+  const handleResetCamera = () => {
+    const viewer = viewerRef.current
+    const model = currentModelRef.current
+    if (!viewer || !model) return
+    if (model.kind === 'gltf') frameModel(viewer, model.size)
+    else resetDefaultView(viewer)
+  }
+
   const handleJoinRoom = (nextRoomId: string) => {
     const mist = mistRef.current
     if (!mist) return
@@ -539,6 +548,7 @@ export function App(): JSX.Element {
       </header>
       <div class="app-body">
         <main class="viewer-host" ref={canvasHostRef}>
+          <ResetCameraButton copy={copy} hasModel={Boolean(meta)} onReset={handleResetCamera} />
           {meta ? (
             <div class="viewer-hint">
               {isSampleModel && expressionNames.length > 0 && tab !== 'expressions' && (
