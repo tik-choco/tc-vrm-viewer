@@ -59,7 +59,7 @@ let mistRuntimeInitKey = ''
  */
 export function ensureMistRuntime(mist: Pick<MistModule, 'init_with_config'>, nodeId: string): void {
   if (mistRuntimeInitKey === nodeId) return
-  mist.init_with_config(nodeId, JSON.stringify({ signaling: { mode: 'nostr', nostr: { relays: [], inviteSalt: MIST_INVITE_SALT, inviteCode: MIST_INVITE_CODE } } }))
+  mist.init_with_config(nodeId, JSON.stringify({ signaling: { mode: 'nostr_auto', nostr: { relays: [], inviteSalt: MIST_INVITE_SALT, inviteCode: MIST_INVITE_CODE } } }))
   mistRuntimeInitKey = nodeId
 }
 
