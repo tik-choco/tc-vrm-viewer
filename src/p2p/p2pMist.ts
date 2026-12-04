@@ -87,26 +87,44 @@ export function sendToPeer(mist: Pick<MistModule, 'send_message'>, targetNodeId:
   }
 }
 
-/**
- * Joins a tc-storage share room in receive-only mode: no storage writes, no
- * envelope signing/broadcast, just registering an event callback and joining.
- */
-export function joinRoomReceiveOnly(mist: MistModule, nodeId: string, roomId: string, onEnvelope: (envelope: ShareEnvelope) => void): void {
-  ensureMistRuntime(mist, nodeId)
-  mist.register_event_callback((...events: unknown[]) => {
-    for (const event of events) {
-      const envelope = parseEnvelopeDeep(event)
-      if (envelope) onEnvelope(envelope)
-    }
-  })
-  mist.join_room(roomId)
+type EnvelopeHandler = (envelope: ShareEnvelope) => void
+
+// mistlib uses one event callback for all joined rooms.
+const roomHandlers = new Map<string, Set<EnvelopeHandler>>()
+
+function dispatchEvents(...events: unknown[]): void {
+  for (const event of events) {
+    const envelope = parseEnvelopeDeep(event)
+    if (!envelope) continue
+    roomHandlers.get(envelope.roomId)?.forEach((handler) => handler(envelope))
+  }
 }
 
-export function leaveRoom(mist: MistModule): void {
-  try {
-    mist.leave_all_rooms()
-  } catch {
-    // Ignore teardown races while the page is closing.
+/** Joins a room to receive envelopes. The last handler to unsubscribe leaves the room. */
+export function joinRoomReceiveOnly(mist: MistModule, nodeId: string, roomId: string, onEnvelope: EnvelopeHandler): () => void {
+  ensureMistRuntime(mist, nodeId)
+  if (roomHandlers.size === 0) mist.register_event_callback(dispatchEvents)
+  const existing = roomHandlers.get(roomId)
+  const handlers = existing ?? new Set<EnvelopeHandler>()
+  const handler: EnvelopeHandler = (envelope) => onEnvelope(envelope)
+  handlers.add(handler)
+  if (!existing) {
+    roomHandlers.set(roomId, handlers)
+    try {
+      mist.join_room(roomId)
+    } catch (error) {
+      roomHandlers.delete(roomId)
+      throw error
+    }
+  }
+  return () => {
+    if (!handlers.delete(handler) || handlers.size > 0) return
+    roomHandlers.delete(roomId)
+    try {
+      mist.leave_room(roomId)
+    } catch {
+      // Ignore teardown races while the page is closing.
+    }
   }
 }
 

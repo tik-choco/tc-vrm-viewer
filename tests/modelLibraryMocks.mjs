@@ -1,3 +1,4 @@
+import { EventEmitter } from 'node:events'
 import { Group } from 'three'
 
 const appImports = new Set([
@@ -12,12 +13,27 @@ export function resolve(specifier, context, nextResolve) {
     return { url: import.meta.url, shortCircuit: true }
   }
   if (specifier === '@tik-choco/mistlib') {
-    return { url: 'data:text/javascript,export default null', shortCircuit: true }
+    return { url: import.meta.url, shortCircuit: true }
   }
   return nextResolve(specifier, context)
 }
 
 const noop = () => {}
+export default noop
+export const rooms = new Set()
+export const mistEvents = new EventEmitter()
+let eventCallback
+export const init_with_config = () => true
+export const register_event_callback = (callback) => { eventCallback = callback }
+export const join_room = (roomId) => { rooms.add(roomId) }
+export const leave_all_rooms = () => rooms.clear()
+export const leave_room = (roomId) => roomId == null ? leave_all_rooms() : rooms.delete(roomId)
+export const send_message = (_nodeId, bytes) => mistEvents.emit('message', JSON.parse(new TextDecoder().decode(bytes)))
+export const deliver = (envelope) => {
+  const bytes = new TextEncoder().encode(JSON.stringify({ from: 'peer', sentAt: '', clock: 0, ...envelope }))
+  eventCallback?.(0, 'peer', bytes, envelope.roomId)
+}
+
 export const viewer = {
   scene: new Group(),
   controls: { saveState: noop },
@@ -33,6 +49,6 @@ export const getSharedStorageBackend = async () => undefined
 
 export const models = []
 export const listLibraryModels = async () => models
-export const addModelToLibrary = noop
+export const addModelToLibrary = async (file) => file
 export const checksumOf = noop
 export const removeModelFromLibrary = noop

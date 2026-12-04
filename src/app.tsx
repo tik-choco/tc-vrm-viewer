@@ -25,7 +25,7 @@ import { createIdleMotion } from './viewer/idleMotion.js'
 import { parseBundleJson, bytesFromDataUrl, bytesToDataUrl } from './storage/bundleImport.js'
 import { addModelToLibrary, checksumOf, listLibraryModels, removeModelFromLibrary } from './storage/library.js'
 import type { FileRecord } from './storage/domain.js'
-import { getOrCreateNodeId, joinRoomReceiveOnly, leaveRoom, loadMistModule } from './p2p/p2pMist.js'
+import { getOrCreateNodeId, joinRoomReceiveOnly, loadMistModule } from './p2p/p2pMist.js'
 import type { MistModule, ShareProfile } from './p2p/p2pTypes.js'
 import { ensureSharedDidIdentity } from './profile/didIdentity.js'
 import { getSharedStorageBackend, type SharedStorageBackend } from './profile/sharedStorage.js'
@@ -155,6 +155,7 @@ export function App(): JSX.Element {
   const [mistAvailable, setMistAvailable] = useState(false)
   const [roomId, setRoomId] = useState('')
   const [connected, setConnected] = useState(false)
+  const leaveLiveRoomRef = useRef<(() => void) | undefined>(undefined)
   const [lastSenderProfile, setLastSenderProfile] = useState<ShareProfile | undefined>(undefined)
 
   const [did, setDid] = useState<string | undefined>(undefined)
@@ -238,6 +239,7 @@ export function App(): JSX.Element {
       mistRef.current = mist
       setMistAvailable(Boolean(mist))
     })
+    return () => leaveLiveRoomRef.current?.()
   }, [])
 
   useEffect(() => {
@@ -476,7 +478,8 @@ export function App(): JSX.Element {
   const handleJoinRoom = (nextRoomId: string) => {
     const mist = mistRef.current
     if (!mist) return
-    joinRoomReceiveOnly(mist, nodeId, nextRoomId, (envelope) => {
+    const leavePreviousRoom = leaveLiveRoomRef.current
+    leaveLiveRoomRef.current = joinRoomReceiveOnly(mist, nodeId, nextRoomId, (envelope) => {
       if (envelope.senderProfile) setLastSenderProfile(envelope.senderProfile)
       const file = envelope.type === 'file-share' ? envelope.file : undefined
       if (!file?.dataUrl) return
@@ -484,13 +487,14 @@ export function App(): JSX.Element {
         .then((record) => setModels((prev) => [record, ...prev]))
         .catch(() => setError({ key: 'importFailed', file: file.name }))
     })
+    leavePreviousRoom?.()
     setRoomId(nextRoomId)
     setConnected(true)
   }
 
   const handleLeaveRoom = () => {
-    const mist = mistRef.current
-    if (mist) leaveRoom(mist)
+    leaveLiveRoomRef.current?.()
+    leaveLiveRoomRef.current = undefined
     setConnected(false)
     setLastSenderProfile(undefined)
   }

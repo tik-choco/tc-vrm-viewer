@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { once } from 'node:events'
 import { register } from 'node:module'
 import test from 'node:test'
 import { setImmediate } from 'node:timers/promises'
@@ -6,15 +7,19 @@ import { h, isValidElement, render, toChildArray, type ComponentChildren, type V
 import { act } from 'preact/test-utils'
 import type { FileRecord } from '../src/storage/domain.js'
 import { bytesToDataUrl } from '../src/storage/bundleImport.js'
+import { firstUseCopy, LANGUAGE_STORAGE_KEY } from '../src/firstUseCopy.js'
+import { ensureSharedDidIdentity } from '../src/profile/didIdentity.js'
 
 register('../../tests/ignoreCss.mjs', import.meta.url)
 const mocksUrl = new URL('../../tests/modelLibraryMocks.mjs', import.meta.url)
 register(mocksUrl)
-const { models, viewer } = await import(mocksUrl.href)
+const { models, viewer, rooms, mistEvents, deliver } = await import(mocksUrl.href)
 const { App } = await import('../src/app.js')
 const { FileErrorBanner } = await import('../src/components/FileErrorBanner.js')
 const { MetaPanel } = await import('../src/components/MetaPanel.js')
 const { ModelLibrary } = await import('../src/components/ModelLibrary.js')
+const { RoomPanel } = await import('../src/components/RoomPanel.js')
+const { TcStorageImportPanel } = await import('../src/components/TcStorageImportPanel.js')
 
 const gltf = JSON.stringify({ asset: { version: '2.0' }, scenes: [{}], scene: 0 })
 
@@ -33,18 +38,23 @@ const second = fixture('second', 'Second.glb')
 const third = fixture('third', 'Third.glb')
 models.push(first, broken, second, third)
 
-function findNode<P>(children: ComponentChildren, type: VNode<P>['type']): VNode<P> | undefined {
+function findNode<P>(children: ComponentChildren, type: VNode<P>['type'], matches?: (props: P) => boolean): VNode<P> | undefined {
   for (const child of toChildArray(children)) {
     if (!isValidElement(child)) continue
-    if (child.type === type) return child as VNode<P>
-    const match = findNode(child.props.children, type)
+    const node = child as VNode<P>
+    if (node.type === type && (!matches || matches(node.props))) return node
+    const match = findNode(child.props.children, type, matches)
     if (match) return match
   }
 }
 
 async function mountViewer() {
-  const storage = new Map([['tcvrm-theme', 'light']])
+  const storage = new Map([['tcvrm-theme', 'light'], [LANGUAGE_STORAGE_KEY, 'en']])
+  const location = new URL('https://viewer.test/')
   Object.defineProperties(globalThis, {
+    location: { configurable: true, value: location },
+    window: { configurable: true, value: new EventTarget() },
+    history: { configurable: true, value: { replaceState: () => { location.hash = '' } } },
     document: { configurable: true, value: { documentElement: { dataset: {} } } },
     localStorage: {
       configurable: true,
@@ -56,14 +66,21 @@ async function mountViewer() {
     },
   })
 
+  const { did } = await ensureSharedDidIdentity()
   let tree: VNode
+  let storageTree: VNode
+  function StorageImport(props: Parameters<typeof TcStorageImportPanel>[0]) {
+    storageTree = TcStorageImportPanel(props)
+    return null
+  }
   function Viewer() {
-    // Run App's hooks while substituting a host for the stubbed 3D viewer.
+    // Run the app and Storage hooks with a stubbed viewer and no DOM output.
     tree = App()
     const host = findNode(tree, 'main')?.ref
     assert.ok(host && typeof host !== 'function')
     host.current = {}
-    return null
+    const storagePanel = findNode(tree, TcStorageImportPanel)
+    return storagePanel ? h(StorageImport, storagePanel.props) : null
   }
 
   const container = {} as HTMLElement
@@ -83,12 +100,67 @@ async function mountViewer() {
   }
   assertShown(first)
   return {
+    propsOf,
+    openTab: (label: string) => act(() => {
+      const tab = findNode<{ role?: string; children: ComponentChildren; onClick: () => void }>(tree, 'button', (props) =>
+        props.role === 'tab' && findNode<{ children: string }>(props.children, 'span')?.props.children === label,
+      )
+      assert.ok(tab)
+      tab.props.onClick()
+    }),
+    loadShareLink: (roomId: string) => act(() => {
+      const payload = { v: 1, type: 'folder-share', roomId, folderId: 'folder', ownerNodeId: did, folderKeyHash: '0'.repeat(64) }
+      location.hash = `tc-share=${Buffer.from(JSON.stringify(payload)).toString('base64url')}`
+      window.dispatchEvent(new Event('hashchange'))
+    }),
+    requestAccess: async () => {
+      const button = findNode<{ children: string; onClick: () => void }>(storageTree, 'button', (props) => props.children === 'Request access')
+      assert.ok(button)
+      const sent = once(mistEvents, 'message', { signal: AbortSignal.timeout(5000) })
+      await act(async () => {
+        button.props.onClick()
+        await sent
+      })
+      return (await sent)[0]
+    },
     select: propsOf(ModelLibrary).onSelect,
     error: () => propsOf(FileErrorBanner).error,
     assertShown,
     unmount: () => act(() => render(null, container)),
   }
 }
+
+test('a live room still receives models through share requests, a new link, and leaving Storage', async (t) => {
+  const app = await mountViewer()
+  t.after(app.unmount)
+
+  await app.openTab(firstUseCopy.en.p2p)
+  await act(() => app.propsOf(RoomPanel).onJoin('live-room'))
+  await app.openTab(firstUseCopy.en.import)
+  await app.loadShareLink('first-share')
+  const request = await app.requestAccess()
+  assert.equal(request.type, 'folder-access-request')
+  assert.equal(request.roomId, 'first-share')
+  assert.deepEqual([...rooms], ['live-room', 'first-share'])
+
+  await act(async () => {
+    deliver({ type: 'file-share', roomId: 'live-room', file: { ...first, name: 'While requesting.glb' } })
+  })
+  assert.ok(app.propsOf(ModelLibrary).models.some(({ name }) => name === 'While requesting.glb'))
+
+  await app.loadShareLink('second-share')
+  assert.deepEqual([...rooms], ['live-room'])
+  assert.equal((await app.requestAccess()).roomId, 'second-share')
+  assert.deepEqual([...rooms], ['live-room', 'second-share'])
+
+  await app.openTab(firstUseCopy.en.p2p)
+  assert.deepEqual([...rooms], ['live-room'])
+  assert.equal(app.propsOf(RoomPanel).connected, true)
+  await act(async () => {
+    deliver({ type: 'file-share', roomId: 'live-room', file: { ...second, name: 'After leaving Storage.glb' } })
+  })
+  assert.ok(app.propsOf(ModelLibrary).models.some(({ name }) => name === 'After leaving Storage.glb'))
+})
 
 test('a failed Library load leaves the displayed model highlighted and saved for restore', async (t) => {
   const app = await mountViewer()

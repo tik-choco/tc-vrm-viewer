@@ -9,7 +9,7 @@ import { matchesFolderKeyHash } from '../storage/folderKeyProof.js'
 import { loadEncryptedFileFromMist, loadEncryptedFolderFromMist } from '../storage/mistStorage.js'
 import type { FileRecord, FolderBundle } from '../storage/domain.js'
 import { formatBytes } from '../storage/domain.js'
-import { joinRoomReceiveOnly, leaveRoom, sendToPeer } from '../p2p/p2pMist.js'
+import { joinRoomReceiveOnly, sendToPeer } from '../p2p/p2pMist.js'
 import { signShareEnvelope, verifyShareEnvelope } from '../p2p/p2pEnvelope.js'
 import { isEd25519DidKey } from '@tik-choco/mistseed/identity/core'
 import { readShareLink, useShareLinkImport, type PendingShare } from '../share/shareLinks.js'
@@ -46,16 +46,22 @@ export function TcStorageImportPanel({ copy = firstUseCopy.en, mistAvailable, mi
   const [importedFileId, setImportedFileId] = useState<string | undefined>(undefined)
 
   const requestRef = useRef<RequestEntry | undefined>(undefined)
+  const requestAttemptRef = useRef(0)
   const folderKeyRef = useRef<string | undefined>(undefined)
-  const joinedRoomRef = useRef<string | undefined>(undefined)
+  const joinedRoomRef = useRef<(() => void) | undefined>(undefined)
 
-  useEffect(() => () => {
-    if (mist && joinedRoomRef.current) leaveRoom(mist)
-  }, [mist])
-
-  const reset = (nextShare: PendingShare | undefined) => {
+  const clearRequest = () => {
+    requestAttemptRef.current += 1
     requestRef.current = undefined
     folderKeyRef.current = undefined
+    joinedRoomRef.current?.()
+    joinedRoomRef.current = undefined
+  }
+
+  useEffect(() => clearRequest, [mist])
+
+  const reset = (nextShare: PendingShare | undefined) => {
+    clearRequest()
     setFolderBundle(undefined)
     setImportedFileId(undefined)
     setMessage(undefined)
@@ -92,13 +98,14 @@ export function TcStorageImportPanel({ copy = firstUseCopy.en, mistAvailable, mi
       return
     }
     if ((envelope.type === 'folder-share' || envelope.type === 'folder-state') && envelope.folderId === entry.folderId && envelope.cid && folderKeyRef.current) {
-      void loadFolder(envelope.cid, folderKeyRef.current)
+      void loadFolder(envelope.cid, folderKeyRef.current, entry)
     }
   }
 
   const handleGrant = async (envelope: ShareEnvelope, entry: RequestEntry) => {
     try {
       const verified = await verifyShareEnvelope(envelope)
+      if (requestRef.current !== entry) return
       if (!verified) {
         setPhase('error')
         setMessage('Could not verify the access grant signature.')
@@ -126,6 +133,7 @@ export function TcStorageImportPanel({ copy = firstUseCopy.en, mistAvailable, mi
         privateKey: entry.accessKey.privateKey,
         publicKey: envelope.accessGrantPublicKey,
       })
+      if (requestRef.current !== entry) return
       if (!matchesFolderKeyHash(entry.folderId, folderKey, entry.folderKeyHash)) {
         setPhase('error')
         setMessage('The granted folder key does not match the share link.')
@@ -134,24 +142,27 @@ export function TcStorageImportPanel({ copy = firstUseCopy.en, mistAvailable, mi
       folderKeyRef.current = folderKey
       const cid = envelope.cid
       if (cid) {
-        await loadFolder(cid, folderKey)
+        await loadFolder(cid, folderKey, entry)
       } else {
         setMessage('Access granted. Waiting for the folder manifest...')
       }
     } catch (error) {
+      if (requestRef.current !== entry) return
       setPhase('error')
       setMessage(describeError(error, 'Could not process the access grant'))
     }
   }
 
-  const loadFolder = async (cid: string, folderKey: string) => {
+  const loadFolder = async (cid: string, folderKey: string, entry: RequestEntry) => {
     setPhase('loading-folder')
     setMessage(undefined)
     try {
       const bundle = await loadEncryptedFolderFromMist(cid, folderKey, { nodeId })
+      if (requestRef.current !== entry) return
       setFolderBundle(bundle)
       setPhase('folder-ready')
     } catch (error) {
+      if (requestRef.current !== entry) return
       setPhase('error')
       setMessage(describeError(error, 'Could not load the shared folder'))
     }
@@ -178,10 +189,13 @@ export function TcStorageImportPanel({ copy = firstUseCopy.en, mistAvailable, mi
       setMessage('This share link is missing folder key verification data.')
       return
     }
+    clearRequest()
+    const attempt = requestAttemptRef.current
     setPhase('requesting')
     setMessage('Requesting access from the folder owner...')
     try {
       const accessKey = await createAccessRequestKey()
+      if (requestAttemptRef.current !== attempt) return
       const requestId = `access-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
       const accessGrantMode: 'owner' | 'shared' = share.accessGrantMode === 'shared' ? 'shared' : 'owner'
       const entry: RequestEntry = {
@@ -194,8 +208,7 @@ export function TcStorageImportPanel({ copy = firstUseCopy.en, mistAvailable, mi
         roomId: share.roomId,
       }
       requestRef.current = entry
-      joinRoomReceiveOnly(mist, nodeId, share.roomId, handleEnvelope)
-      joinedRoomRef.current = share.roomId
+      joinedRoomRef.current = joinRoomReceiveOnly(mist, nodeId, share.roomId, handleEnvelope)
       const envelope: ShareEnvelope = {
         type: 'folder-access-request',
         from: did,
@@ -211,8 +224,11 @@ export function TcStorageImportPanel({ copy = firstUseCopy.en, mistAvailable, mi
         accessPublicKey: accessKey.publicKey,
       }
       const signed = await signShareEnvelope(envelope)
+      if (requestAttemptRef.current !== attempt) return
       sendToPeer(mist, share.ownerNodeId, signed)
     } catch (error) {
+      if (requestAttemptRef.current !== attempt) return
+      clearRequest()
       setPhase('error')
       setMessage(describeError(error, 'Could not send the access request'))
     }
