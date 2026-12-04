@@ -32,6 +32,7 @@ import { getSharedStorageBackend, type SharedStorageBackend } from './profile/sh
 import { getEffectiveProfile, loadSharedProfile, saveSharedProfile, type SharedProfile } from './profile/sharedProfile.js'
 
 type Tab = 'meta' | 'expressions' | 'animation' | 'p2p' | 'profile' | 'import'
+type ReportFileResult = (error: ViewerError | undefined) => void
 
 const TABS: { id: Tab; icon: typeof Info }[] = [
   { id: 'meta', icon: Info },
@@ -112,6 +113,7 @@ export function App(): JSX.Element {
   const viewerRef = useRef<ViewerScene | null>(null)
   const currentModelRef = useRef<LoadedModel | undefined>(undefined)
   const modelLoadIdRef = useRef(0)
+  const fileBatchIdRef = useRef(0)
   const localModelChosenRef = useRef(false)
   const autoBlinkStepRef = useRef<((delta: number) => void) | null>(null)
   const mistRef = useRef<MistModule | undefined>(undefined)
@@ -269,7 +271,7 @@ export function App(): JSX.Element {
     setAnimationPlaying(true)
   }
 
-  const showModel = async (source: Uint8Array | URL, fileName: string) => {
+  const showModel = async (source: Uint8Array | URL, fileName: string, reportResult: ReportFileResult = setError) => {
     const viewer = viewerRef.current
     if (!viewer) return
     const loadId = ++modelLoadIdRef.current
@@ -315,11 +317,11 @@ export function App(): JSX.Element {
         idleMotionStepRef.current = null
         setAnimationPlaying(false)
       }
-      setError(undefined)
+      reportResult(undefined)
       return model
     } catch {
       if (viewerRef.current === viewer && modelLoadIdRef.current === loadId) {
-        setError({ key: source instanceof URL ? 'sampleFailed' : 'modelFailed' })
+        reportResult({ key: source instanceof URL ? 'sampleFailed' : 'modelFailed' })
       }
     }
   }
@@ -335,15 +337,23 @@ export function App(): JSX.Element {
   }
 
   const handleFiles = async (files: File[]) => {
+    const batchId = ++fileBatchIdRef.current
+    let batchError: ViewerError | undefined
+    let hasResult = false
+    const reportBatchResult: ReportFileResult = (fileError) => {
+      hasResult = true
+      if (fileError !== undefined) batchError = fileError
+    }
+
     if (files.some((file) => getModelFileRoute(file.name) === 'model')) localModelChosenRef.current = true
     for (const file of files) {
       const route = getModelFileRoute(file.name)
       if (route === 'unsupportedFormat') {
-        setError({ key: route, file: file.name })
+        reportBatchResult({ key: route, file: file.name })
         continue
       }
       if (route === 'animation') {
-        await handleLoadAnimationFile(file)
+        await handleLoadAnimationFile(file, reportBatchResult)
         continue
       }
       try {
@@ -357,10 +367,10 @@ export function App(): JSX.Element {
             const record = await addModelToLibrary({ name: modelFile.name, mimeType: modelFile.mimeType, size: modelFile.size, dataUrl, checksum })
             setModels((prev) => [record, ...prev])
           }
-          setError((previous) => typeof previous === 'object' && previous.key === 'importFailed' ? undefined : previous)
+          reportBatchResult(undefined)
         } else {
           const bytes = new Uint8Array(await file.arrayBuffer())
-          const model = await showModel(bytes, file.name)
+          const model = await showModel(bytes, file.name, reportBatchResult)
           if (!model) continue
           const dataUrl = bytesToDataUrl(bytes, 'model/gltf-binary')
           const checksum = await checksumOf(bytes)
@@ -371,9 +381,10 @@ export function App(): JSX.Element {
           setLastModelId(record.id)
         }
       } catch {
-        setError({ key: 'importFailed', file: file.name })
+        reportBatchResult({ key: 'importFailed', file: file.name })
       }
     }
+    if (hasResult && fileBatchIdRef.current === batchId) setError(batchError)
   }
 
   const handleSelectModel = async (model: FileRecord) => {
@@ -420,23 +431,23 @@ export function App(): JSX.Element {
     autoBlinkStepRef.current = enabled && model?.kind === 'vrm' ? createAutoBlink(model.vrm) : null
   }
 
-  const selectAnimation = (name: string, animation: VRMAnimation) => {
+  const selectAnimation = (name: string, animation: VRMAnimation, reportResult: ReportFileResult = setError) => {
     currentAnimationRef.current = animation
     setAnimationName(name)
     const model = currentModelRef.current
     if (model?.kind === 'vrm') applyAnimationToVrm(model.vrm)
-    setError(undefined)
+    reportResult(undefined)
   }
 
   const handlePlaySample = () => selectAnimation('Sample sway', createSampleAnimation())
 
-  const handleLoadAnimationFile = async (file: File) => {
+  const handleLoadAnimationFile = async (file: File, reportResult: ReportFileResult = setError) => {
     try {
       const bytes = new Uint8Array(await file.arrayBuffer())
       const animation = await loadVrmAnimationFromBytes(bytes)
-      selectAnimation(file.name, animation)
+      selectAnimation(file.name, animation, reportResult)
     } catch {
-      setError({ key: 'animationFailed', file: file.name })
+      reportResult({ key: 'animationFailed', file: file.name })
     }
   }
 
