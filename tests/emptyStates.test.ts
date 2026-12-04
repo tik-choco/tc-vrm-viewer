@@ -220,7 +220,7 @@ test('the animation panel offers a sample avatar with or without an animation se
   const queued = renderToString(h(AnimationPanel, { ...props, animationName: 'Walk' }))
   assert.match(queued, />Walk<\/span>/)
   assert.match(queued, /aria-label="Play animation" disabled>/)
-  assert.match(queued, /aria-label="Stop and clear animation">/)
+  assert.match(queued, /<button[^>]*>Remove animation<\/button>/)
   assert.match(queued, /Try the sample avatar or upload a \.vrm file to play this animation\./)
   assert.match(queued, /<button [^>]*type="button">Try a sample avatar<\/button>/)
   for (const isPlaying of [false, true]) {

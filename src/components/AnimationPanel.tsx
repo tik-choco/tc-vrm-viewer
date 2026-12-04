@@ -1,7 +1,7 @@
 import { firstUseCopy, type FirstUseCopy } from '../firstUseCopy.js'
 import type { JSX } from 'preact'
 import './AnimationPanel.css'
-import { Film, Info, Pause, Play, Square, Upload } from 'lucide-preact'
+import { Film, Info, Pause, Play, Upload } from 'lucide-preact'
 
 type AnimationPanelProps = {
   copy?: FirstUseCopy
@@ -57,8 +57,8 @@ export function AnimationPanel({ copy = firstUseCopy.en, animationName, isPlayin
             >
               {isPlaying ? <Pause size={15} /> : <Play size={15} />}
             </button>
-            <button type="button" class="btn btn--icon" aria-label={copy.clearAnimation} onClick={onClear}>
-              <Square size={15} />
+            <button type="button" class="btn btn--sm" onClick={onClear}>
+              {copy.removeAnimation}
             </button>
           </div>
         </div>
