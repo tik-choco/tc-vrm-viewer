@@ -17,6 +17,7 @@ type FileErrorBannerProps = {
 
 export function canRecoverFromFileError(error: ViewerError | undefined, hasModel: boolean): boolean {
   return typeof error === 'object' && (
+    error.key === 'sampleFailed' ||
     error.key === 'unsupportedFormat' ||
     (!hasModel && (error.key === 'modelFailed' || error.key === 'importFailed'))
   )
@@ -29,7 +30,9 @@ export function canChooseAnotherAnimation(error: ViewerError | undefined): boole
 export function FileErrorBanner({ copy, error, hasModel, sampleLoading, onChooseModel, onTrySample, onLoadAnimation }: FileErrorBannerProps) {
   const animationInputRef = useRef<HTMLInputElement>(null)
   const showSampleAction = canRecoverFromFileError(error, hasModel)
-  const showModelPicker = showSampleAction || (typeof error === 'object' && error.key === 'modelFailed')
+  const sampleFailed = typeof error === 'object' && error.key === 'sampleFailed'
+  const showModelPicker = !sampleFailed && (showSampleAction || (typeof error === 'object' && error.key === 'modelFailed'))
+  const sampleLabel = sampleFailed ? copy.retrySample : copy.trySample
   const handleAnimationInput = (event: JSX.TargetedEvent<HTMLInputElement>) => {
     const file = event.currentTarget.files?.[0]
     if (file) onLoadAnimation?.(file)
@@ -41,14 +44,16 @@ export function FileErrorBanner({ copy, error, hasModel, sampleLoading, onChoose
       <div role="alert">
         {typeof error === 'string' ? error : copy[error.key].replace('{file}', () => error.file ?? '')}
       </div>
-      {showModelPicker && (
+      {(showModelPicker || showSampleAction) && (
         <div class="banner__actions">
-          <button class="btn btn--sm" type="button" onClick={onChooseModel}>
-            {copy.chooseModel}
-          </button>
+          {showModelPicker && (
+            <button class="btn btn--sm" type="button" onClick={onChooseModel}>
+              {copy.chooseModel}
+            </button>
+          )}
           {showSampleAction && (
             <button class="btn btn--primary btn--sm" type="button" onClick={onTrySample} disabled={sampleLoading}>
-              {sampleLoading ? copy.sampleLoading : copy.trySample}
+              {sampleLoading ? copy.sampleLoading : sampleLabel}
             </button>
           )}
         </div>
