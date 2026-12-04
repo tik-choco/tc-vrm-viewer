@@ -167,6 +167,36 @@ test('the metadata panel explains how to load a model', () => {
   assert.match(html, /Drop a \.vrm or \.glb file in the sidebar, or use Choose a file to see its metadata\./)
 })
 
+test('the metadata panel offers localized model and sample shortcuts when none is loaded', () => {
+  let chosen = 0
+  let sampled = 0
+  const shortcuts = { onChooseModel: () => { chosen++ }, onTrySample: () => { sampled++ } }
+  for (const [locale, modelLabel, sampleLabel, loadingLabel] of [
+    ['en', 'Choose a file', 'Try a sample avatar', 'Loading sample avatar…'],
+    ['ja', 'モデルファイルを選択', 'サンプルアバターを試す', 'サンプルアバターを読み込み中…'],
+    ['zh-Hans', '选择模型文件', '试用示例虚拟形象', '正在加载示例虚拟形象…'],
+  ] as const) {
+    const copy = firstUseCopy[locale]
+    const html = renderToString(h(MetaPanel, { ...shortcuts, copy, meta: undefined }))
+    assert.ok(html.includes(copy.metaEmpty))
+    assert.ok(html.includes(`<button type="button" class="btn btn--sm">${modelLabel}</button>`))
+    assert.ok(html.includes(`<button type="button" class="btn btn--primary btn--sm">${sampleLabel}</button>`))
+    const pending = renderToString(h(MetaPanel, { ...shortcuts, copy, meta: undefined, sampleLoading: true }))
+    assert.ok(pending.includes(`class="btn btn--primary btn--sm" disabled>${loadingLabel}</button>`))
+  }
+
+  const panel = MetaPanel({ ...shortcuts, meta: undefined })
+  const [, , actions] = panel.props.children
+  const [choose, sample] = actions.props.children
+  choose.props.onClick()
+  sample.props.onClick()
+  assert.deepEqual([chosen, sampled], [1, 1])
+
+  const loaded = renderToString(h(MetaPanel, { ...shortcuts, meta: { name: 'Avatar', authors: [] }, hasModel: true }))
+  assert.doesNotMatch(loaded, /Choose a file|Try a sample avatar/)
+  assert.doesNotMatch(renderToString(h(MetaPanel, { meta: undefined })), /<button/)
+})
+
 test('the animation panel offers a sample avatar with or without an animation selected', () => {
   const props = {
     isPlaying: false, hasModel: false, sampleLoading: false,

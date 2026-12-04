@@ -625,7 +625,16 @@ export function App(): JSX.Element {
           ))}
         </nav>
         <div class="side-panel__content anim-in" key={tab}>
-          {tab === 'meta' && <MetaPanel copy={copy} meta={meta} />}
+          {tab === 'meta' && (
+            <MetaPanel
+              copy={copy}
+              meta={meta}
+              hasModel={currentModelRef.current !== undefined}
+              sampleLoading={sampleLoading}
+              onChooseModel={() => modelPickerRef.current?.click()}
+              onTrySample={handleTrySample}
+            />
+          )}
           {tab === 'expressions' && (
             <ExpressionPanel
               copy={copy}
