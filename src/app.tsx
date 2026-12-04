@@ -315,6 +315,7 @@ export function App(): JSX.Element {
         setAnimationPlaying(false)
       }
       setError(undefined)
+      return model
     } catch {
       if (viewerRef.current === viewer && modelLoadIdRef.current === loadId) {
         setError({ key: source instanceof URL ? 'sampleFailed' : 'modelFailed' })
@@ -357,13 +358,15 @@ export function App(): JSX.Element {
           setError((previous) => typeof previous === 'object' && previous.key === 'importFailed' ? undefined : previous)
         } else {
           const bytes = new Uint8Array(await file.arrayBuffer())
+          const model = await showModel(bytes, file.name)
+          if (!model) continue
           const dataUrl = bytesToDataUrl(bytes, 'model/gltf-binary')
           const checksum = await checksumOf(bytes)
           const record = await addModelToLibrary({ name: file.name, mimeType: 'model/gltf-binary', size: bytes.byteLength, dataUrl, checksum })
           setModels((prev) => [record, ...prev])
+          if (currentModelRef.current !== model) continue
           setSelectedId(record.id)
           setLastModelId(record.id)
-          await showModel(bytes, record.name)
         }
       } catch {
         setError({ key: 'importFailed', file: file.name })
