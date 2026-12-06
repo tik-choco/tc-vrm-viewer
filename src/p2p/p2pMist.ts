@@ -1,5 +1,6 @@
 import { MIST_INVITE_CODE, MIST_INVITE_SALT } from '@tik-choco/mistseed/signaling'
-import { makeId } from '../storage/domain.js'
+import { fileForSharing } from '../share/modelSharing.js'
+import { makeId, type FileRecord } from '../storage/domain.js'
 import type { MistModule, ShareEnvelope } from './p2pTypes.js'
 
 const decoder = new TextDecoder()
@@ -79,7 +80,16 @@ const sendEncoder = new TextEncoder()
  * to the folder owner rather than broadcast to the whole room). Never
  * throws: mirrors this app's "never crash on P2P I/O" convention.
  */
-export function sendToPeer(mist: Pick<MistModule, 'send_message'>, targetNodeId: string, envelope: ShareEnvelope): void {
+export function sendToPeer(mist: Pick<MistModule, 'send_message'>, targetNodeId: string, envelope: ShareEnvelope, library: readonly FileRecord[] = []): void {
+  if (envelope.type === 'file-share') {
+    const model = library.find(({ id }) => id === envelope.fileId)
+    const file = model && fileForSharing(model, library)
+    if (!file) return
+    const { type, from, roomId, sentAt, clock, senderProfile } = envelope
+    envelope = { type, from, roomId, sentAt, clock, senderProfile, file, fileId: file.id, fileName: file.name }
+  } else if (envelope.file) {
+    return
+  }
   try {
     mist.send_message(targetNodeId, sendEncoder.encode(JSON.stringify(envelope)), 0)
   } catch {

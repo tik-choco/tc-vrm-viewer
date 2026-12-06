@@ -22,9 +22,12 @@ export async function addModelToLibrary(options: {
   size: number
   dataUrl: string
   checksum: string
+  credit?: string
 }): Promise<FileRecord> {
   const now = new Date().toISOString()
+  const credit = options.credit?.trim().slice(0, 500)
   const record: FileRecord = {
+    ...(credit ? { credit } : {}),
     id: makeId('file'),
     folderId: 'library',
     name: options.name,
@@ -38,27 +41,71 @@ export async function addModelToLibrary(options: {
     updatedAt: now,
   }
   const db = await openDb()
-  await runTransaction(db, 'readwrite', (store) => store.put(record))
-  db.close()
+  try {
+    await runTransaction(db, 'readwrite', (store) => store.put(record))
+  } finally {
+    db.close()
+  }
   return record
 }
 
 export async function listLibraryModels(): Promise<FileRecord[]> {
   const db = await openDb()
-  const records = await new Promise<FileRecord[]>((resolve, reject) => {
-    const tx = db.transaction(STORE_NAME, 'readonly')
-    const request = tx.objectStore(STORE_NAME).getAll()
-    request.onsuccess = () => resolve(request.result as FileRecord[])
-    request.onerror = () => reject(request.error)
-  })
-  db.close()
-  return records.sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+  try {
+    const records = await new Promise<FileRecord[]>((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, 'readonly')
+      const request = tx.objectStore(STORE_NAME).getAll()
+      request.onsuccess = () => resolve(request.result as FileRecord[])
+      request.onerror = () => reject(request.error)
+    })
+    return records.sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+  } finally {
+    db.close()
+  }
+}
+
+/** The fields the avatar details form edits. A key set to undefined is removed from the record. */
+export type ModelDetailsPatch = Partial<Pick<FileRecord, 'source' | 'terms' | 'credit' | 'fallbackModelChecksum'>>
+
+/**
+ * Updates the management fields of one record in place. The record is read and
+ * written inside one transaction and only the given keys change, so fields
+ * written by other apps stay as they are. Resolves to undefined if the record is gone.
+ */
+export async function updateLibraryModel(id: string, patch: ModelDetailsPatch): Promise<FileRecord | undefined> {
+  const db = await openDb()
+  try {
+    return await new Promise<FileRecord | undefined>((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, 'readwrite')
+      const store = tx.objectStore(STORE_NAME)
+      let updated: FileRecord | undefined
+      const read = store.get(id)
+      read.onsuccess = () => {
+        const current = read.result as FileRecord | undefined
+        if (!current) return
+        updated = { ...current, updatedAt: new Date().toISOString() }
+        for (const key of Object.keys(patch) as (keyof ModelDetailsPatch)[]) {
+          if (patch[key] === undefined) delete updated[key]
+          else Object.assign(updated, { [key]: patch[key] })
+        }
+        store.put(updated)
+      }
+      tx.oncomplete = () => resolve(updated)
+      tx.onerror = () => reject(tx.error)
+      tx.onabort = () => reject(tx.error)
+    })
+  } finally {
+    db.close()
+  }
 }
 
 export async function removeModelFromLibrary(id: string): Promise<void> {
   const db = await openDb()
-  await runTransaction(db, 'readwrite', (store) => store.delete(id))
-  db.close()
+  try {
+    await runTransaction(db, 'readwrite', (store) => store.delete(id))
+  } finally {
+    db.close()
+  }
 }
 
 function runTransaction(db: IDBDatabase, mode: IDBTransactionMode, run: (store: IDBObjectStore) => IDBRequest): Promise<void> {
@@ -67,6 +114,7 @@ function runTransaction(db: IDBDatabase, mode: IDBTransactionMode, run: (store: 
     run(tx.objectStore(STORE_NAME))
     tx.oncomplete = () => resolve()
     tx.onerror = () => reject(tx.error)
+    tx.onabort = () => reject(tx.error)
   })
 }
 

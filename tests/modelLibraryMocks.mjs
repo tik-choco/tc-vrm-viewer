@@ -54,5 +54,9 @@ export const getSharedStorageBackend = async () => undefined
 export const models = []
 export const listLibraryModels = async () => models
 export const addModelToLibrary = async (file) => file
+export const updateLibraryModel = async (id, patch) => {
+  const current = models.find((model) => model.id === id)
+  return current && { ...current, ...patch }
+}
 export const checksumOf = noop
 export const removeModelFromLibrary = noop

@@ -23,6 +23,31 @@ export type FolderRecord = {
   fieldVersions?: Record<string, VersionStamp>
 }
 
+/**
+ * Optional avatar-management fields, written by TC Avatar onto the existing
+ * 'models' records. They are additive only: readers that ignore them (TC Space,
+ * tc-town) keep working, and records without them are still valid.
+ */
+export type ModelSourceKind = 'purchased' | 'distributed' | 'own' | 'unknown'
+
+export type ModelSource = {
+  kind: ModelSourceKind
+  shopName?: string
+  productUrl?: string
+  /** ISO 8601 date or timestamp */
+  acquiredAt?: string
+}
+
+export type TermOverride = 'allowed' | 'denied'
+
+export type ModelTermOverrides = Partial<Record<'selfUse' | 'distribute' | 'commercial' | 'modify', TermOverride>>
+
+export type ModelTerms = {
+  url?: string
+  note?: string
+  overrides?: ModelTermOverrides
+}
+
 export type FileRecord = {
   id: string
   folderId: string
@@ -36,6 +61,11 @@ export type FileRecord = {
   starred: boolean
   lastCid?: string
   lastShareCid?: string
+  source?: ModelSource
+  terms?: ModelTerms
+  credit?: string
+  /** Checksum of the library model to share in place of this avatar. */
+  fallbackModelChecksum?: string
   deletedAt?: string
   createdAt: string
   updatedAt: string

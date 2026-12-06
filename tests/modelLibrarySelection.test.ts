@@ -10,6 +10,7 @@ import type { FileRecord } from '../src/storage/domain.js'
 import { bytesToDataUrl } from '../src/storage/bundleImport.js'
 import { firstUseCopy, LANGUAGE_STORAGE_KEY, type Language } from '../src/firstUseCopy.js'
 import { ensureSharedDidIdentity } from '../src/profile/didIdentity.js'
+import { record, vrm1 } from './vrmFixtures.js'
 
 register('../../tests/ignoreCss.mjs', import.meta.url)
 const mocksUrl = new URL('../../tests/modelLibraryMocks.mjs', import.meta.url)
@@ -169,6 +170,8 @@ test('a live room still receives models through share requests, a new link, and 
   const request = await app.requestAccess()
   assert.equal(request.type, 'folder-access-request')
   assert.equal(request.roomId, 'first-share')
+  assert.equal(request.file, undefined)
+  assert.equal(request.cid, undefined)
   assert.deepEqual([...rooms], ['live-room', 'first-share'])
 
   await act(async () => {
@@ -242,4 +245,26 @@ test('rapid Library selections only show and highlight the latest successful req
   })
   app.assertShown(third)
   assert.notEqual(viewer.scene.children[0], displayed)
+})
+
+test('the library keeps an unlicensed avatar editable and updates the preview after saving its terms', async (t) => {
+  const purchased = record('purchased', vrm1({ avatarPermission: 'onlySeparatelyLicensedPerson' }), { source: { kind: 'purchased' } })
+  models.push(purchased)
+  t.after(() => models.splice(models.indexOf(purchased), 1))
+  const app = await mountViewer()
+  t.after(app.unmount)
+
+  await act(async () => { await app.select(purchased) })
+  assert.equal(app.propsOf(ModelLibrary).selectedId, purchased.id)
+  assert.equal(app.propsOf(MetaPanel).usage?.mode, 'blocked')
+  assert.equal(viewer.scene.children[0]?.visible, false)
+
+  await act(() => app.propsOf(MetaPanel).onEditDetails?.())
+  assert.equal(app.propsOf(ModelLibrary).editingId, purchased.id)
+  await act(async () => {
+    await app.propsOf(ModelLibrary).onSaveDetails?.(purchased, { terms: { overrides: { selfUse: 'allowed', distribute: 'denied' } } })
+  })
+  assert.equal(app.propsOf(ModelLibrary).editingId, undefined)
+  assert.equal(app.propsOf(MetaPanel).usage?.mode, 'local-only')
+  assert.equal(viewer.scene.children[0]?.visible, true)
 })

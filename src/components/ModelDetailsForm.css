@@ -1,0 +1,45 @@
+/* Per-model details editor, shown under the model's row in the library. */
+
+.details-form {
+  flex-basis: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-2) var(--space-2);
+  border-top: 1px solid var(--border);
+}
+
+.details-form__group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.details-form__legend {
+  padding: 0;
+  margin-bottom: var(--space-2);
+  font-size: 0.78rem;
+  font-weight: 650;
+  color: var(--text);
+}
+
+.details-form__hint {
+  margin: 0;
+  color: var(--text-subtle);
+  font-size: 0.74rem;
+  line-height: 1.45;
+}
+
+.details-form__error {
+  margin: 0;
+  color: var(--danger-text);
+  font-size: 0.78rem;
+}
+
+.details-form__actions {
+  display: flex;
+  gap: var(--space-2);
+}

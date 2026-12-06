@@ -1,7 +1,7 @@
 import { canRecoverFromFileError, FileErrorBanner, type ViewerError } from './components/FileErrorBanner.js'
 import { getModelFileRoute } from './modelFileRoute.js'
 import { shouldAutoLoadSample } from './shouldAutoLoadSample.js'
-import { useEffect, useRef, useState } from 'preact/hooks'
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import type { JSX } from 'preact'
 import { Box, FileText, Film, FolderDown, Info, Monitor, Moon, Smile, Sun, User, Wifi } from 'lucide-preact'
 import type { VRM } from '@pixiv/three-vrm'
@@ -23,8 +23,11 @@ import { createAutoBlink, getExpressionWeight, listExpressionNames, setExpressio
 import { createSampleAnimation, loadVrmAnimationFromBytes, playVrmAnimation, type VRMAnimation, type VrmAnimationHandle } from './viewer/vrmAnimation.js'
 import { createIdleMotion } from './viewer/idleMotion.js'
 import { parseBundleJson, bytesFromDataUrl, bytesToDataUrl } from './storage/bundleImport.js'
-import { addModelToLibrary, checksumOf, listLibraryModels, removeModelFromLibrary } from './storage/library.js'
-import type { FileRecord } from './storage/domain.js'
+import { addModelToLibrary, checksumOf, listLibraryModels, removeModelFromLibrary, updateLibraryModel, type ModelDetailsPatch } from './storage/library.js'
+import type { FileRecord, ModelTerms } from './storage/domain.js'
+import { evaluateModelUsage } from './avatarUsage.js'
+import { modelLicense, substituteStatus } from './share/modelSharing.js'
+import { readVrmMeta, type AvatarMeta } from './storage/vrmMeta.js'
 import { getOrCreateNodeId, joinRoomReceiveOnly, loadMistModule } from './p2p/p2pMist.js'
 import type { MistModule, ShareProfile } from './p2p/p2pTypes.js'
 import { ensureSharedDidIdentity } from './profile/didIdentity.js'
@@ -34,6 +37,9 @@ import { getEffectiveProfile, loadSharedProfile, saveSharedProfile, type SharedP
 type Tab = 'meta' | 'expressions' | 'animation' | 'p2p' | 'profile' | 'import'
 type ReportFileResult = (error: ViewerError | undefined) => void
 type ModelLoadOptions = { libraryId?: string; reportResult?: ReportFileResult }
+
+// The bundled sample is provided for local preview by TC Avatar.
+const sampleTerms: ModelTerms = { overrides: { selfUse: 'allowed' } }
 
 const TABS: { id: Tab; icon: typeof Info }[] = [
   { id: 'meta', icon: Info },
@@ -126,6 +132,10 @@ export function App(): JSX.Element {
   const [selectedId, setSelectedId] = useState<string | undefined>(undefined)
   const [sampleLoading, setSampleLoading] = useState(false)
   const [isSampleModel, setIsSampleModel] = useState(false)
+  /** License metadata read from the shown file itself; null when the file has none. */
+  const [currentVrmMeta, setCurrentVrmMeta] = useState<AvatarMeta | null>(null)
+  const [isAvatarModel, setIsAvatarModel] = useState(false)
+  const [editingId, setEditingId] = useState<string | undefined>(undefined)
   const [meta, setMeta] = useState<VrmMeta | undefined>(undefined)
   const [expressionNames, setExpressionNames] = useState<string[]>([])
   const [weights, setWeights] = useState<Record<string, number>>({})
@@ -194,6 +204,7 @@ export function App(): JSX.Element {
     viewer.applyTheme(resolveTheme(theme))
     const stop = startRenderLoop(viewer, (delta) => {
       const model = currentModelRef.current
+      if (!model?.scene.visible) return
       if (model?.kind === 'vrm') {
         animationHandleRef.current?.mixer.update(delta)
         idleMotionStepRef.current?.(delta)
@@ -280,7 +291,6 @@ export function App(): JSX.Element {
     { libraryId, reportResult = setError }: ModelLoadOptions = {},
   ) => {
     const viewer = viewerRef.current
-    if (!viewer) return
     const loadId = ++modelLoadIdRef.current
     try {
       let bytes: Uint8Array
@@ -292,6 +302,18 @@ export function App(): JSX.Element {
       } else {
         bytes = typeof source === 'string' ? bytesFromDataUrl(source) : source
       }
+      const fileMeta = readVrmMeta(bytes)
+      const identifiedAvatar = Boolean(fileMeta) || /\.vrm$/i.test(fileName)
+      if (!viewer) {
+        setMeta({ name: fileMeta?.title ?? fileName, authors: fileMeta?.authors ?? [], licenseUrl: fileMeta?.licenseUrl, licenseName: fileMeta?.licenseName })
+        setCurrentVrmMeta(fileMeta)
+        setIsAvatarModel(identifiedAvatar)
+        setIsSampleModel(source instanceof URL)
+        setSelectedId(libraryId)
+        setLastModelId(libraryId)
+        reportResult(undefined)
+        return
+      }
       const model = await loadModelFromBytes(bytes)
       if (viewerRef.current !== viewer || modelLoadIdRef.current !== loadId) {
         disposeModel(model)
@@ -301,8 +323,11 @@ export function App(): JSX.Element {
       stopVrmAnimation()
       if (previous) disposeModel(previous)
       currentModelRef.current = model
+      model.scene.visible = false
       viewer.scene.add(model.scene)
       setIsSampleModel(source instanceof URL)
+      setCurrentVrmMeta(fileMeta)
+      setIsAvatarModel(identifiedAvatar || model.kind === 'vrm')
 
       if (model.kind === 'vrm') {
         if (previous?.kind === 'gltf') viewer.controls.reset()
@@ -379,7 +404,7 @@ export function App(): JSX.Element {
         } else {
           const bytes = new Uint8Array(await file.arrayBuffer())
           const model = await showModel(bytes, file.name, { reportResult: reportBatchResult })
-          if (!model) continue
+          if (!model && viewerRef.current) continue
           const dataUrl = bytesToDataUrl(bytes, 'model/gltf-binary')
           const checksum = await checksumOf(bytes)
           const record = await addModelToLibrary({ name: file.name, mimeType: 'model/gltf-binary', size: bytes.byteLength, dataUrl, checksum })
@@ -404,13 +429,20 @@ export function App(): JSX.Element {
     if (!file.dataUrl) throw new Error(`${file.name} has no content to import`)
     const bytes = bytesFromDataUrl(file.dataUrl)
     const checksum = file.checksum || (await checksumOf(bytes))
-    const record = await addModelToLibrary({ name: file.name, mimeType: file.mimeType || 'model/gltf-binary', size: file.size, dataUrl: file.dataUrl, checksum })
+    const record = await addModelToLibrary({ name: file.name, mimeType: file.mimeType || 'model/gltf-binary', size: file.size, dataUrl: file.dataUrl, checksum, credit: file.credit })
     setModels((prev) => [record, ...prev])
     await showModel(bytes, record.name, { libraryId: record.id })
   }
 
+  const handleSaveDetails = async (model: FileRecord, patch: ModelDetailsPatch) => {
+    const updated = await updateLibraryModel(model.id, patch)
+    if (updated) setModels((prev) => prev.map((item) => (item.id === updated.id ? updated : item)))
+    setEditingId((current) => (current === model.id ? undefined : current))
+  }
+
   const handleRemoveModel = async (model: FileRecord) => {
     await removeModelFromLibrary(model.id)
+    if (editingId === model.id) setEditingId(undefined)
     setModels((prev) => prev.filter((item) => item.id !== model.id))
     if (selectedId === model.id) {
       setSelectedId(undefined)
@@ -483,7 +515,7 @@ export function App(): JSX.Element {
       if (envelope.senderProfile) setLastSenderProfile(envelope.senderProfile)
       const file = envelope.type === 'file-share' ? envelope.file : undefined
       if (!file?.dataUrl) return
-      addModelToLibrary({ name: file.name, mimeType: file.mimeType, size: file.size, dataUrl: file.dataUrl, checksum: file.checksum })
+      addModelToLibrary({ name: file.name, mimeType: file.mimeType, size: file.size, dataUrl: file.dataUrl, checksum: file.checksum, credit: typeof file.credit === 'string' ? file.credit : undefined })
         .then((record) => setModels((prev) => [record, ...prev]))
         .catch(() => setError({ key: 'importFailed', file: file.name }))
     })
@@ -509,6 +541,13 @@ export function App(): JSX.Element {
     }
   }
 
+  const selectedModel = models.find((model) => model.id === selectedId)
+  const usage = selectedModel ? modelLicense(selectedModel).usage : evaluateModelUsage({ meta: currentVrmMeta, terms: isSampleModel ? sampleTerms : undefined })
+  const previewBlocked = Boolean(meta) && (isAvatarModel ? usage.mode === 'blocked' : usage.selfUse.verdict === 'deny')
+  const hasPreview = Boolean(currentModelRef.current) && !previewBlocked
+  useLayoutEffect(() => {
+    if (currentModelRef.current) currentModelRef.current.scene.visible = hasPreview
+  })
   const effectiveProfile = getEffectiveProfile(sharedProfile, { name: 'Local user' })
   const [avatarUrl, setAvatarUrl] = useState<string | undefined>(undefined)
   useEffect(() => {
@@ -603,10 +642,12 @@ export function App(): JSX.Element {
       </header>
       <div class="app-body">
         <main class="viewer-host" ref={canvasHostRef}>
-          <ResetCameraButton copy={copy} hasModel={Boolean(meta)} onReset={handleResetCamera} />
+          <ResetCameraButton copy={copy} hasModel={hasPreview} onReset={handleResetCamera} />
           {webglUnavailable ? (
             <WebGLUnavailableNotice copy={copy} />
-          ) : meta ? (
+          ) : previewBlocked ? (
+            <div class="viewer-hint viewer-hint--empty" role="status">{copy.usagePreviewBlocked}</div>
+          ) : hasPreview ? (
             <div class="viewer-hint">
               {isSampleModel && currentModelRef.current?.kind === 'vrm' && !animationName && (
                 <button class="btn btn--primary btn--sm" type="button" onClick={handlePlaySample}>
@@ -641,14 +682,23 @@ export function App(): JSX.Element {
             <FileErrorBanner
               copy={copy}
               error={error}
-              hasModel={Boolean(meta)}
+              hasModel={hasPreview}
               sampleLoading={sampleLoading}
               onChooseModel={() => modelPickerRef.current?.click()}
               onTrySample={handleTrySample}
               onLoadAnimation={handleLoadAnimationFile}
             />
           )}
-          <ModelLibrary copy={copy} models={models} selectedId={selectedId} onSelect={handleSelectModel} onRemove={handleRemoveModel} />
+          <ModelLibrary
+            copy={copy}
+            models={models}
+            selectedId={selectedId}
+            editingId={editingId}
+            onSelect={handleSelectModel}
+            onRemove={handleRemoveModel}
+            onEdit={(model) => setEditingId(model?.id)}
+            onSaveDetails={handleSaveDetails}
+          />
         </aside>
       <aside class="side-panel">
         <nav class="side-panel__tabs" role="tablist" aria-label={copy.panels}>
@@ -671,7 +721,12 @@ export function App(): JSX.Element {
             <MetaPanel
               copy={copy}
               meta={meta}
-              hasModel={currentModelRef.current !== undefined}
+              usage={meta ? usage : undefined}
+              vrmMeta={currentVrmMeta}
+              model={selectedModel}
+              substitute={selectedModel ? substituteStatus(selectedModel, models) : undefined}
+              onEditDetails={selectedModel ? () => setEditingId(selectedModel.id) : undefined}
+              hasModel={hasPreview}
               sampleLoading={sampleLoading}
               onChooseModel={() => modelPickerRef.current?.click()}
               onTrySample={handleTrySample}
@@ -680,8 +735,8 @@ export function App(): JSX.Element {
           {tab === 'expressions' && (
             <ExpressionPanel
               copy={copy}
-              hasModel={currentModelRef.current !== undefined}
-              expressionNames={expressionNames}
+              hasModel={hasPreview}
+              expressionNames={hasPreview ? expressionNames : []}
               weights={weights}
               onChange={handleExpressionChange}
               autoBlink={autoBlink}
@@ -696,7 +751,7 @@ export function App(): JSX.Element {
               copy={copy}
               animationName={animationName}
               isPlaying={animationPlaying}
-              hasModel={currentModelRef.current?.kind === 'vrm'}
+              hasModel={hasPreview && currentModelRef.current?.kind === 'vrm'}
               sampleLoading={sampleLoading}
               onChooseModel={() => modelPickerRef.current?.click()}
               onTrySample={handleTrySample}

@@ -19,6 +19,7 @@
 
 .model-library__item {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-1);
   padding: var(--space-1);
@@ -99,4 +100,39 @@
 /* Keep the remove button reachable & visible for keyboard users */
 .model-library__remove:focus-visible {
   opacity: 1;
+}
+
+/* --- Terms of use summary and details editor ----------------- */
+
+.model-library__usage {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin-top: 2px;
+}
+
+.model-library__substitute {
+  font-size: 0.7rem;
+  line-height: 1.4;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+.model-library__edit {
+  flex-shrink: 0;
+}
+
+.model-library__conditions {
+  flex: 0 0 100%;
+  min-width: 0;
+  padding: 0 var(--space-2) var(--space-2);
+  font-size: 0.76rem;
+}
+
+.model-library__conditions summary {
+  cursor: pointer;
+}
+
+.model-library__conditions > :not(summary) {
+  margin-top: var(--space-2);
 }

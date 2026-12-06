@@ -1,0 +1,31 @@
+/* Usage verdict chip: allowed / not allowed / unknown. Text always carries the meaning. */
+
+.usage-chip {
+  display: inline-block;
+  padding: 1px var(--space-2);
+  border-radius: var(--radius-pill);
+  font-size: 0.7rem;
+  font-weight: 600;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.usage-chip--allow {
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.usage-chip--deny {
+  background: var(--danger-soft);
+  color: var(--danger-text);
+}
+
+.usage-chip--unknown {
+  background: var(--surface-3);
+  color: var(--text-muted);
+}
+
+.usage-chip > svg {
+  margin-inline-end: var(--space-1);
+  vertical-align: -2px;
+}
