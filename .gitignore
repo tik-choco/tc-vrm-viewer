@@ -9,4 +9,5 @@ dist-test/
 .vite/
 .DS_Store
 .omc/
-docs/
+/docs/*
+!/docs/vrm-showcase.md

@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { modelLicense } from '../src/share/modelSharing.js'
-import { addModelToLibrary, listLibraryModels, removeModelFromLibrary, updateLibraryModel } from '../src/storage/library.js'
+import { bytesFromDataUrl, bytesToDataUrl } from '../src/storage/bundleImport.js'
+import { addModelToLibrary, checksumOf, listLibraryModels, removeModelFromLibrary, updateLibraryModel } from '../src/storage/library.js'
+import { loadModelFromBytes } from '../src/viewer/vrmLoader.js'
+import { loadableVrm1 } from './loadableFixtures.js'
 
 /** Just enough of IndexedDB for the 'models' store: records are cloned in and out like the real thing. */
 function installFakeIndexedDb(initial: Record<string, unknown>[]) {
@@ -93,6 +96,34 @@ test('adding a model keeps the old record shape with optional avatar details', a
   const credited = await addModelToLibrary({ name: 'Meta.vrm', mimeType: 'model/gltf-binary', size: 1, dataUrl: 'data:;base64,AA==', checksum: 'y', credit: ' Author ' })
   assert.equal(fake.store.get(credited.id)?.credit, 'Author')
   assert.deepEqual(fake.store.get('file-old'), legacy)
+})
+
+test('a saved VRM can be listed and loaded after reopening the library', async (t) => {
+  t.after(() => Reflect.deleteProperty(globalThis, 'indexedDB'))
+  const fetch = t.mock.method(globalThis, 'fetch', () => {
+    throw new Error('Unexpected fetch while saving or opening a local VRM')
+  })
+  const firstVisit = installFakeIndexedDb([])
+  const bytes = loadableVrm1()
+  const mimeType = 'model/gltf-binary'
+  const saved = await addModelToLibrary({
+    name: 'avatar.vrm',
+    mimeType,
+    size: bytes.byteLength,
+    dataUrl: bytesToDataUrl(bytes, mimeType),
+    checksum: await checksumOf(bytes),
+  })
+
+  // Reopen with only the records written during the first visit.
+  installFakeIndexedDb([...firstVisit.store.values()])
+  const models = await listLibraryModels()
+  assert.deepEqual(models, [saved])
+  const [entry] = models
+  assert.ok(entry?.dataUrl, 'the reopened record contains the saved model data')
+  const restoredBytes = bytesFromDataUrl(entry.dataUrl)
+  assert.deepEqual(restoredBytes, bytes)
+  assert.equal((await loadModelFromBytes(restoredBytes)).kind, 'vrm')
+  assert.equal(fetch.mock.callCount(), 0)
 })
 
 test('saving details changes only the edited fields and keeps what other apps wrote', async (t) => {

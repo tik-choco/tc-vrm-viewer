@@ -2,19 +2,26 @@ import { createHash } from 'node:crypto'
 import { bytesToDataUrl } from '../src/storage/bundleImport.js'
 import type { FileRecord } from '../src/storage/domain.js'
 
-/** A GLB with only a JSON chunk: enough for the licence metadata reader. */
-export function glb(json: object): Uint8Array {
+/** Encodes a GLB with a JSON chunk and an optional embedded binary chunk. */
+export function glb(json: object, bin?: Uint8Array): Uint8Array {
   const text = new TextEncoder().encode(JSON.stringify(json))
-  const padded = new Uint8Array(Math.ceil(text.length / 4) * 4).fill(0x20)
-  padded.set(text)
-  const bytes = new Uint8Array(12 + 8 + padded.length)
+  const jsonLength = Math.ceil(text.length / 4) * 4
+  const binLength = bin ? Math.ceil(bin.length / 4) * 4 : 0
+  const jsonEnd = 20 + jsonLength
+  const bytes = new Uint8Array(jsonEnd + (bin ? 8 + binLength : 0))
   const view = new DataView(bytes.buffer)
   view.setUint32(0, 0x46546c67, true)
   view.setUint32(4, 2, true)
   view.setUint32(8, bytes.length, true)
-  view.setUint32(12, padded.length, true)
+  view.setUint32(12, jsonLength, true)
   view.setUint32(16, 0x4e4f534a, true)
-  bytes.set(padded, 20)
+  bytes.set(text, 20)
+  bytes.fill(0x20, 20 + text.length, jsonEnd)
+  if (bin) {
+    view.setUint32(jsonEnd, binLength, true)
+    view.setUint32(jsonEnd + 4, 0x004e4942, true)
+    bytes.set(bin, jsonEnd + 8)
+  }
   return bytes
 }
 
