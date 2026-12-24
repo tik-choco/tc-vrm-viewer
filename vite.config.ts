@@ -1,6 +1,7 @@
 import { defineConfig, loadEnv } from 'vite'
 import type { Connect, Plugin, ViteDevServer } from 'vite'
 import preact from '@preact/preset-vite'
+import { addContentSecurityPolicy } from './scripts/contentSecurityPolicy.ts'
 
 const noopViteClientModule = `
 import "/@vite/env";
@@ -69,6 +70,13 @@ const noopViteHmrClientPlugin = (): Plugin => ({
   },
 })
 
+// GitHub Pages cannot set response headers, so the policy ships as a <meta> tag.
+const contentSecurityPolicyPlugin = (): Plugin => ({
+  name: 'tc-vrm-viewer:content-security-policy',
+  apply: 'build',
+  transformIndexHtml: { order: 'post', handler: addContentSecurityPolicy },
+})
+
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
   const hmrEnabled = env.VITE_HMR_ENABLED !== 'false'
@@ -87,6 +95,7 @@ export default defineConfig(({ mode }) => {
     plugins: [
       !hmrEnabled && noopViteHmrClientPlugin(),
       preact(),
+      contentSecurityPolicyPlugin(),
     ].filter(Boolean),
     server: {
       allowedHosts: hmrHost ? [hmrHost] : true,

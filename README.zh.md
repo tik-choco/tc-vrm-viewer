@@ -32,6 +32,8 @@ npm run preview   # 在本地预览生产构建
 
 GitHub Pages 工作流会构建查看器并将其发布到 `/tc-vrm-viewer/`。
 
+生产构建包含内容安全策略（CSP），只允许运行应用自身的脚本、WebAssembly 和 mistlib 的 Worker。`npm run dev` 不会应用该策略，因此新增脚本或 Worker 时，请用 `npm run build` 和 `npm run preview` 检查。
+
 ## 第三方许可证
 
 - [three.js](https://github.com/mrdoob/three.js)、[@pixiv/three-vrm](https://github.com/pixiv/three-vrm) 和 [Preact](https://github.com/preactjs/preact) 使用 MIT License。

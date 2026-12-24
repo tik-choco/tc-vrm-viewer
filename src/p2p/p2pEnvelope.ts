@@ -10,6 +10,10 @@ import { isEd25519DidKey, signStringWithDidIdentity, verifyStringWithDid } from 
 import { getStoredDidIdentity } from '../profile/didIdentity.js'
 import type { ShareEnvelope } from './p2pTypes.js'
 
+// Must match tc-storage's signing order, which is fixed to English collation.
+// Code-unit order differs for folder records (shareEnabled / sharedRoomId).
+const compareKeys = new Intl.Collator('en').compare
+
 export async function signShareEnvelope(envelope: ShareEnvelope): Promise<ShareEnvelope> {
   if (!isEd25519DidKey(envelope.from)) throw new Error('P2P sender must be an Ed25519 did:key')
   const identity = getStoredDidIdentity()
@@ -34,6 +38,6 @@ function stableStringify(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map((item) => stableStringify(item)).join(',')}]`
   const entries = Object.entries(value as Record<string, unknown>)
     .filter(([, item]) => item !== undefined)
-    .sort(([left], [right]) => left.localeCompare(right))
+    .sort(([left], [right]) => compareKeys(left, right))
   return `{${entries.map(([key, item]) => `${JSON.stringify(key)}:${stableStringify(item)}`).join(',')}}`
 }

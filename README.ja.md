@@ -32,6 +32,8 @@ npm run preview   # 本番用ビルドをローカルでプレビュー
 
 GitHub Pages のワークフローは、ビューアーをビルドして `/tc-vrm-viewer/` に公開します。
 
+本番ビルドには Content Security Policy が入り、アプリ自身のスクリプト、WebAssembly、mistlib の Worker だけを実行します。`npm run dev` には適用されないため、スクリプトや Worker を追加したときは `npm run build` と `npm run preview` で確認してください。
+
 ## サードパーティライセンス
 
 - MIT License のライブラリは [three.js](https://github.com/mrdoob/three.js)、[@pixiv/three-vrm](https://github.com/pixiv/three-vrm)、[Preact](https://github.com/preactjs/preact) です。

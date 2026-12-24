@@ -32,6 +32,8 @@ npm run preview   # Preview the production build locally
 
 The GitHub Pages workflow builds and publishes the viewer under `/tc-vrm-viewer/`.
 
+Production builds include a Content Security Policy that only runs the app's own scripts, WebAssembly, and mistlib's worker. `npm run dev` does not apply it, so check new scripts or workers with `npm run build` and `npm run preview`.
+
 ## Third-party licenses
 
 - MIT License for [three.js](https://github.com/mrdoob/three.js), [@pixiv/three-vrm](https://github.com/pixiv/three-vrm), and [Preact](https://github.com/preactjs/preact).
