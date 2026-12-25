@@ -2,6 +2,7 @@ import { EventEmitter } from 'node:events'
 import { Group } from 'three'
 
 const appImports = new Set([
+  './profile/identityStorage.js',
   './profile/sharedStorage.js',
   './storage/library.js',
   './viewer/scene.js',
@@ -49,6 +50,7 @@ export const createViewerScene = () => viewer
 export const frameModel = noop
 export const resetDefaultView = noop
 export const startRenderLoop = () => noop
+export const getIdentityStore = async () => undefined
 export const getSharedStorageBackend = async () => undefined
 
 export const models = []

@@ -31,6 +31,7 @@ import { readVrmMeta, type AvatarMeta } from './storage/vrmMeta.js'
 import { getOrCreateNodeId, joinRoomReceiveOnly, loadMistModule } from './p2p/p2pMist.js'
 import type { MistModule, ShareProfile } from './p2p/p2pTypes.js'
 import { ensureSharedDidIdentity } from './profile/didIdentity.js'
+import { getIdentityStore } from './profile/identityStorage.js'
 import { getSharedStorageBackend, type SharedStorageBackend } from './profile/sharedStorage.js'
 import { getEffectiveProfile, loadSharedProfile, saveSharedProfile, type SharedProfile } from './profile/sharedProfile.js'
 
@@ -254,11 +255,12 @@ export function App(): JSX.Element {
   }, [])
 
   useEffect(() => {
+    getIdentityStore(nodeId)
+      .then((store) => ensureSharedDidIdentity({ store }))
+      .then((identity) => setDid(identity.did))
+      .catch(() => setError({ key: 'profileLoadFailed' }))
     getSharedStorageBackend(nodeId).then((backend) => {
       setSharedBackend(backend)
-      ensureSharedDidIdentity({ backend })
-        .then((identity) => setDid(identity.did))
-        .catch(() => setError({ key: 'profileLoadFailed' }))
       loadSharedProfile(backend)
         .then(setSharedProfile)
         .catch(() => setError({ key: 'profileLoadFailed' }))

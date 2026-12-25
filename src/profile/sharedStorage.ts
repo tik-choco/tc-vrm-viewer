@@ -3,7 +3,10 @@
  * storage_add / storage_get (OPFS-backed internally by mistlib, and thus
  * shared across every tc-* app deployed under the same origin).
  *
- * Kept behind a small interface so profile/identity persistence can be unit
+ * Peers can read everything stored here, so it is for public data such as
+ * profiles. The identity record holds a private key: see identityStorage.ts.
+ *
+ * Kept behind a small interface so profile persistence can be unit
  * tested with a mock backend, without needing the vendored wasm module.
  *
  * mistlib's wasm runtime is a singleton: it must be initialized with the
