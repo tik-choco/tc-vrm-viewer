@@ -1,0 +1,27 @@
+{
+  "share": {
+    "v": 1,
+    "type": "folder-share",
+    "roomId": "dummy-room",
+    "folderId": "dummy-folder",
+    "accessGrantMode": "owner"
+  },
+  "grant": {
+    "type": "folder-access-grant",
+    "roomId": "dummy-room",
+    "folderId": "dummy-folder",
+    "sentAt": "2026-01-01T00:00:00.000Z",
+    "clock": 1,
+    "requestId": "dummy-request",
+    "cid": "dummy-cid"
+  },
+  "encryptedFolder": {
+    "version": 1,
+    "algorithm": "AES-GCM",
+    "kdf": "PBKDF2-SHA256",
+    "iterations": 210000,
+    "salt": "ylkbnHSCzxh4Q9DgrGUHdg==",
+    "iv": "emeG9hwWLVeZlvLM",
+    "cipherText": "p7nQUhljuIttCshRa4AFMgIUg1TcuV7qVZahRKxIDQLkj0EgJ5UbFNsCLIyvZlBC71RlNzzfQhos2tRl/GpX7LmbB15frmUTFbO8ARuHe5VGJMhUhs3SCu5ynaMR99DbNRR0zvNqkmRdrUHSUsBz0RpNn1RCk2CKbBK0Vx/xgsy3i8/kUqzrj7fba9bx7xeibmrRffSaj/kmqxT1JS1VRSrBYwb06MXDedqmNIjLrtQBXW5oYJsw2VJulmZ2nZaBTOeeFNMXEd3P4Lj6bY/QhmeSdnsp77nUAI8nr87xcLEg5qT7oi3Ooae7Edt0u2G/JmHFt9Qy487mJnVGKSIIFozq5aUdbkYQplPIguTubuX8GT7yAQul4znDPWdcizsMlF4xjvz5n9CF+NmzuPB/Ot/QPTbHLZLVrgbvmWXq2EV4fXMJ+0x4cDuszAw+Wjy9hj5NWzSGkOUHVu5br5HSzvtjTajBN0xn44AKwWmZoZImj7NSWH6L19BYgsNChEjjWnpKK01LKnQKhRgh0MuPfaDAUAxj58H0cu2nTYqR9CtQwm+mTfbPBwJ/I2SPGYmMxQLjXbZLbb5zOgfL6IuTNlb1zJO+8bcny4GZ/BzlUVQQ7bAWOptvZGroFbPZ164gQWHd1rxmQcLKFGinMYjXa3pUUmfYhHnpEB1jpA9uhkmXx2JJJkVCpGLmCovCS0SCYYSCzQ3CKltSi+QRgrCfXa6Yk/vkIGTdCGj1DQhcVdD4O506kEWUGZcvuUxehMCCmMd8UVQyz/I5sTY9+SEifrc6+/2Wd/kkAMmozRKgfGBNo6zzQCoydZsG8Bjv2/yISKwdBxnpjPZ/jg4En+O/RzhCxfaKOJSswCXoskmdeLXHdjCaXi7X2YU="
+  }
+}
