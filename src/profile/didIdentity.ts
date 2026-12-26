@@ -24,6 +24,12 @@ const localMirrorKey = 'tc-vrm-viewer-did-identity-v1'
 /** Other tc-* apps' legacy per-app localStorage keys, scanned during migration. */
 const legacyLocalStorageKeys = [localMirrorKey, 'tc-storage-did-identity-v1', 'tc-chat-did-identity-v1']
 
+/** Lock names of the other tc-* apps. Always taken in this order. */
+const sharedIdentityLocks = [sharedIdentityKvKey, sharedIdentityCidKey]
+
+/** `text` is the record as stored: parsing fills in a missing createdAt with the current time, which must not be saved. */
+type StoredIdentity = { identity: DidIdentity; text: string }
+
 const jsonEncoder = new TextEncoder()
 const jsonDecoder = new TextDecoder()
 
@@ -31,17 +37,20 @@ const jsonDecoder = new TextDecoder()
  * Resolves the shared DID identity: the shared record first, then
  * localStorage migration, then a freshly minted identity. Persists the
  * result back to whichever stores are available so subsequent loads are
- * stable.
+ * stable. Rejects, without writing anything, when there are traces of an
+ * identity but none can be read: a new one would split the apps' shared DID.
  */
 export async function ensureSharedDidIdentity(
   options: { store?: IdentityStore; storage?: JsonStorage } = {},
 ): Promise<DidIdentity> {
   const storage = options.storage ?? safeLocalStorage()
-  const identity = options.store && storage
-    ? await resolveSharedIdentity(options.store, storage)
-    : (storage && loadFromLegacyLocalStorage(storage)) ?? (await createDidIdentity())
-  setLocalMirror(storage, identity)
-  return identity
+  if (!storage) return createDidIdentity()
+  return withLocks(sharedIdentityLocks, async () => {
+    if (options.store) return resolveSharedIdentity(options.store, storage)
+    const local = loadFromLegacyLocalStorage(storage) ?? (await createFirstIdentity(storage))
+    setLocalMirror(storage, local)
+    return local.identity
+  })
 }
 
 /**
@@ -57,34 +66,40 @@ export function getStoredDidIdentity(storage: JsonStorage = safeLocalStorage() ?
 }
 
 async function resolveSharedIdentity(store: IdentityStore, storage: JsonStorage): Promise<DidIdentity> {
-  let saved: DidIdentity | undefined
-  try {
-    saved = parseRecord(await store.read())
-  } catch (error) {
-    // Unreadable is not empty: writing now could replace the key that all apps share.
-    const local = loadFromLegacyLocalStorage(storage)
-    if (local) return local
-    throw error
-  }
-
   const pointer = storage.getItem(sharedIdentityCidKey)?.trim()
   const oldCid = pointer && pointer !== sharedIdentityPointer ? pointer : undefined
-  const oldRecord = oldCid ? parseRecord(await readLocalFile(oldCid)) : undefined
+  let saved: StoredIdentity | undefined
+  let oldRecord: StoredIdentity | undefined
+  try {
+    saved = parseRecord(await store.read())
+    oldRecord = oldCid ? parseRecord(await readLocalFile(oldCid)) : undefined
+  } catch (error) {
+    // Unreadable is not empty: writing now could replace the key that all apps share.
+    const readable = saved ?? loadFromLegacyLocalStorage(storage)
+    if (!readable) throw error
+    setLocalMirror(storage, readable)
+    return readable.identity
+  }
 
   // A saved record always wins: an app that cannot read it yet may have
   // minted another DID and put its CID back as the pointer.
   if (!saved) {
-    const identity = oldRecord ?? loadFromLegacyLocalStorage(storage) ?? (await createDidIdentity())
+    const found = oldRecord ?? loadFromLegacyLocalStorage(storage) ?? (await createFirstIdentity(storage))
     try {
-      await store.write(jsonEncoder.encode(JSON.stringify(identity)))
+      // An app that does not take the locks may have saved its record in the meantime.
+      if (!parseRecord(await store.read())) await store.write(jsonEncoder.encode(found.text))
       saved = parseRecord(await store.read())
     } catch (error) {
       console.warn('Failed to save the shared identity record', error)
     }
     // Without a copy that can be read back, keep the old blocks and retry on the next load.
-    if (!saved) return identity
+    if (!saved) {
+      setLocalMirror(storage, found)
+      return found.identity
+    }
   }
 
+  setLocalMirror(storage, saved)
   try {
     if (storage.getItem(sharedIdentityCidKey)?.trim() === pointer) {
       storage.setItem(sharedIdentityCidKey, sharedIdentityPointer)
@@ -93,7 +108,16 @@ async function resolveSharedIdentity(store: IdentityStore, storage: JsonStorage)
   } catch (error) {
     console.warn('Failed to finish moving the shared identity record', error)
   }
-  return saved
+  return saved.identity
+}
+
+/** Mints an identity only when nothing says that this origin already has one. */
+async function createFirstIdentity(storage: JsonStorage): Promise<StoredIdentity> {
+  if ([sharedIdentityCidKey, ...legacyLocalStorageKeys].some((key) => storage.getItem(key)?.trim())) {
+    throw new Error('The shared identity record cannot be read')
+  }
+  const identity = await createDidIdentity()
+  return { identity, text: JSON.stringify(identity) }
 }
 
 async function deleteOldRecord(cid: string, storage: JsonStorage): Promise<void> {
@@ -106,23 +130,40 @@ async function deleteOldRecord(cid: string, storage: JsonStorage): Promise<void>
   }
 }
 
-function parseRecord(bytes: Uint8Array | undefined): DidIdentity | undefined {
-  return bytes && parseStoredDidIdentity(jsonDecoder.decode(bytes))
+function parseStored(text: string | null): StoredIdentity | undefined {
+  const identity = parseStoredDidIdentity(text)
+  return identity && text ? { identity, text } : undefined
+}
+
+/** Undefined only when there is no record. Throws when there is one that is not an identity. */
+function parseRecord(bytes: Uint8Array | undefined): StoredIdentity | undefined {
+  if (!bytes) return undefined
+  const record = parseStored(jsonDecoder.decode(bytes))
+  if (!record) throw new Error('The shared identity record is not valid')
+  return record
+}
+
+/** One resolution at a time across tabs and apps, or two could each save a new identity. */
+function withLocks<T>(names: string[], run: () => Promise<T>): Promise<T> {
+  const [name, ...rest] = names
+  // Missing outside secure contexts, where mistlib has no persistent storage either.
+  const locks: LockManager | undefined = globalThis.navigator?.locks
+  return locks && name ? locks.request(name, () => withLocks(rest, run)) as Promise<T> : run()
 }
 
 /** Writes the local mirror, swallowing quota/unavailable-storage errors (the identity itself is still resolvable via the shared record when mistlib is available). */
-function setLocalMirror(storage: JsonStorage | undefined, identity: DidIdentity): void {
+function setLocalMirror(storage: JsonStorage, { text }: StoredIdentity): void {
   try {
-    storage?.setItem(localMirrorKey, JSON.stringify(identity))
+    storage.setItem(localMirrorKey, text)
   } catch {
     /* ignore */
   }
 }
 
-function loadFromLegacyLocalStorage(storage: JsonStorage): DidIdentity | undefined {
+function loadFromLegacyLocalStorage(storage: JsonStorage): StoredIdentity | undefined {
   for (const key of legacyLocalStorageKeys) {
-    const identity = parseStoredDidIdentity(storage.getItem(key))
-    if (identity) return identity
+    const record = parseStored(storage.getItem(key))
+    if (record) return record
   }
   return undefined
 }

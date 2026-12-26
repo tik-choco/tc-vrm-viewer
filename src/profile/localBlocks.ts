@@ -8,20 +8,23 @@ const CID = /^baf[a-z2-7]{20,80}$/
 /** A CIDv1 of raw bytes with SHA-256, as a manifest lists its chunks. */
 const CHUNK_CID = /bafkrei[a-z2-7]{52}/g
 
-async function openBlocks(): Promise<FileSystemDirectoryHandle | undefined> {
+/** Undefined only when the entry does not exist. An unreadable entry throws, so it is never taken for a missing one. */
+async function existing<T>(entry: Promise<T>): Promise<T | undefined> {
   try {
-    return await (await navigator.storage.getDirectory()).getDirectoryHandle(BLOCK_DIR)
-  } catch {
-    return undefined
+    return await entry
+  } catch (error) {
+    if (error instanceof DOMException && error.name === 'NotFoundError') return undefined
+    throw error
   }
 }
 
+function openBlocks(): Promise<FileSystemDirectoryHandle | undefined> {
+  return existing(navigator.storage.getDirectory().then((root) => root.getDirectoryHandle(BLOCK_DIR)))
+}
+
 async function readBlock(dir: FileSystemDirectoryHandle, cid: string): Promise<Uint8Array | undefined> {
-  try {
-    return new Uint8Array(await (await (await dir.getFileHandle(cid)).getFile()).arrayBuffer())
-  } catch {
-    return undefined
-  }
+  const file = await existing(dir.getFileHandle(cid).then((handle) => handle.getFile()))
+  return file && new Uint8Array(await file.arrayBuffer())
 }
 
 /** Only for small files: the only chunk that the manifest `cid` lists. */
@@ -31,7 +34,7 @@ async function findChunk(dir: FileSystemDirectoryHandle, cid: string): Promise<s
   return chunks?.length === 1 ? chunks[0] : undefined
 }
 
-/** The content of a stored file of one chunk. Undefined when a block of it is not on this device. */
+/** The content of a stored file of one chunk. Undefined when a block of it is not on this device; throws when one cannot be read. */
 export async function readLocalFile(cid: string): Promise<Uint8Array | undefined> {
   const dir = await openBlocks()
   const chunk = dir && (await findChunk(dir, cid))
@@ -43,5 +46,5 @@ export async function deleteLocalFile(cid: string): Promise<void> {
   const chunk = dir && (await findChunk(dir, cid))
   if (!dir || !chunk) return
   // The chunk first: without it the manifest gives nothing away.
-  for (const name of [chunk, cid]) await dir.removeEntry(name)
+  for (const name of [chunk, cid]) await existing(dir.removeEntry(name))
 }

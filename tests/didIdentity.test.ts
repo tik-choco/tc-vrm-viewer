@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { afterEach, beforeEach, test, type TestContext } from 'node:test'
 import { createDidIdentity } from '@tik-choco/mistseed/identity/core'
-import { ensureSharedDidIdentity } from '../src/profile/didIdentity.js'
+import { ensureSharedDidIdentity, getStoredDidIdentity } from '../src/profile/didIdentity.js'
 import { createIdentityStore } from '../src/profile/identityStorage.js'
 
 const pointerKey = 'tc-shared-did-identity-cid-v1'
@@ -20,6 +20,7 @@ let kv: Map<string, Uint8Array>
 let files: Map<string, Uint8Array>
 let peerReadableCalls: string[]
 let removeFails: boolean
+let unreadable: boolean
 
 const storage = {
   getItem: (key: string) => values.get(key) ?? null,
@@ -52,8 +53,10 @@ beforeEach(() => {
   files = new Map()
   peerReadableCalls = []
   removeFails = false
+  unreadable = false
   const blocks = {
     getFileHandle: async (name: string) => {
+      if (unreadable) throw new DOMException('locked', 'NotReadableError')
       const content = files.get(name)
       if (!content) throw new DOMException('missing', 'NotFoundError')
       return { getFile: async () => new Blob([content.slice()]) }
@@ -160,9 +163,91 @@ test('a failed read never overwrites the saved key', async () => {
   assert.deepEqual(await resolve(), shared)
 })
 
-test('blocks that are not an identity record are left alone', async () => {
-  storeAsBlocks({ name: 'a profile' })
-  const identity = await resolve()
-  assert.deepEqual(savedRecord(), identity)
+test('nothing is minted or written while a recorded identity cannot be read', async () => {
+  const invalid = new TextEncoder().encode('{}')
+  const cases: [string, () => void][] = [
+    ['the blocks are gone', () => values.set(pointerKey, root)],
+    ['the blocks are not an identity', () => storeAsBlocks({ name: 'a profile' })],
+    ['the blocks cannot be read', () => { storeAsBlocks({}); unreadable = true }],
+    ['the saved record is missing', () => values.set(pointerKey, kvPointer)],
+    ['the saved record is not valid', () => kv.set(kvKey, invalid)],
+    ['the mirror is not valid', () => values.set(mirrorKey, '{}')],
+  ]
+  for (const [name, arrange] of cases) {
+    values.clear()
+    kv.clear()
+    files.clear()
+    unreadable = false
+    arrange()
+    const before = structuredClone([values, kv, files])
+    await assert.rejects(resolve(), /shared identity record|locked/, name)
+    assert.deepEqual([values, kv, files], before, name)
+  }
+  values.set(pointerKey, root)
+  await assert.rejects(ensureSharedDidIdentity({ storage }), /shared identity record/)
+  assert.equal(values.get(mirrorKey), '{}')
+})
+
+test('the mirror is used, and nothing shared is written, while a record cannot be read', async () => {
+  const local = await createDidIdentity()
+  values.set(mirrorKey, JSON.stringify(local))
+  storeAsBlocks(await createDidIdentity())
+  unreadable = true
+  assert.deepEqual(await resolve(), local)
+  assert.equal(kv.size, 0)
   assert.equal(files.size, 2)
+  assert.equal(values.get(pointerKey), root)
+
+  const invalid = new TextEncoder().encode('{}')
+  kv.set(kvKey, invalid)
+  assert.deepEqual(await resolve(), local)
+  assert.equal(kv.get(kvKey), invalid)
+})
+
+test('the pointer to unreadable blocks stays, so that they are deleted later', async () => {
+  const shared = await resolve()
+  storeAsBlocks(shared)
+  unreadable = true
+  assert.deepEqual(await resolve(), shared)
+  assert.equal(values.get(pointerKey), root)
+  unreadable = false
+  assert.deepEqual(await resolve(), shared)
+  assert.equal(values.get(pointerKey), kvPointer)
+  assert.equal(files.size, 0)
+})
+
+test('a record without a creation time does not get one', async () => {
+  const { createdAt: _, ...old } = await createDidIdentity()
+  storeAsBlocks(old)
+  assert.equal((await resolve()).did, old.did)
+  assert.deepEqual(savedRecord(), old)
+  assert.deepEqual(JSON.parse(values.get(mirrorKey)!), old)
+})
+
+test('an identity replaced by another app is followed on the next load', async () => {
+  await resolve()
+  const replacement = await createDidIdentity()
+  kv.set(kvKey, encode(replacement))
+  assert.deepEqual(await resolve(), replacement)
+  assert.deepEqual(getStoredDidIdentity(storage), replacement)
+})
+
+test('tabs that start together get the same identity', async (t) => {
+  const queues = new Map<string, Promise<unknown>>()
+  const names: string[] = []
+  const locks = {
+    request: (name: string, run: () => Promise<unknown>) => {
+      names.push(name)
+      const tail = (queues.get(name) ?? Promise.resolve()).then(run, run)
+      queues.set(name, tail)
+      return tail
+    },
+  }
+  const original = Object.getOwnPropertyDescriptor(navigator, 'locks')
+  Object.defineProperty(navigator, 'locks', { configurable: true, value: locks })
+  t.after(() => original ? Object.defineProperty(navigator, 'locks', original) : Reflect.deleteProperty(navigator, 'locks'))
+  const [first, second] = await Promise.all([resolve(), resolve()])
+  assert.deepEqual(first, second)
+  assert.deepEqual(savedRecord(), first)
+  assert.deepEqual([...new Set(names)], [kvKey, pointerKey])
 })
