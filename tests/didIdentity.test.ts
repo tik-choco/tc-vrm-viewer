@@ -8,6 +8,7 @@ const pointerKey = 'tc-shared-did-identity-cid-v1'
 const kvKey = 'tc-shared-did-identity-v1'
 const kvPointer = `kv:${kvKey}`
 const mirrorKey = 'tc-vrm-viewer-did-identity-v1'
+const publicKey = 'tc-shared-did-public-v1'
 const root = `bafyrei${'b'.repeat(52)}`
 const chunk = `bafkrei${'a'.repeat(52)}`
 
@@ -230,6 +231,93 @@ test('an identity replaced by another app is followed on the next load', async (
   kv.set(kvKey, encode(replacement))
   assert.deepEqual(await resolve(), replacement)
   assert.deepEqual(getStoredDidIdentity(storage), replacement)
+})
+
+/**
+ * What mistseed leaves when it replaced the DID of the origin but could not save the shared record:
+ * without a store it empties the pointer and rewrites the mirrors, after a failed write it changes neither.
+ */
+async function replaceWithoutSaving({ hasStore }: { hasStore: boolean }) {
+  const old = await resolve()
+  const next = await createDidIdentity()
+  const { privateKeyPkcs8: _, ...publicRecord } = next
+  values.set(publicKey, JSON.stringify(publicRecord))
+  if (!hasStore) {
+    values.set(pointerKey, '')
+    values.set(mirrorKey, JSON.stringify(next))
+  }
+  return { old, next }
+}
+
+test('a replaced key in the shared record does not come back, and the new one is saved on retry', async (t) => {
+  quiet(t)
+  const failures: [string, Parameters<typeof resolve>[0]][] = [
+    ['the write fails', { storage_kv_set: async () => { throw new Error('quota') } }],
+    ['the write is lost', { storage_kv_set: async () => undefined }],
+    ['the read fails', { storage_kv_get: async () => { throw new Error('busy') } }],
+  ]
+  for (const [name, failure] of failures) {
+    values.clear()
+    kv.clear()
+    const { old, next } = await replaceWithoutSaving({ hasStore: false })
+    for (let load = 0; load < 2; load++) {
+      assert.deepEqual(await resolve(failure), next, name)
+      assert.deepEqual(getStoredDidIdentity(storage), next, name)
+      assert.deepEqual(savedRecord(), old, name)
+      assert.equal(values.get(pointerKey), '', name)
+    }
+    for (let load = 0; load < 2; load++) {
+      assert.deepEqual(await resolve(), next, name)
+      assert.deepEqual(savedRecord(), next, name)
+      assert.deepEqual(getStoredDidIdentity(storage), next, name)
+      assert.equal(values.get(pointerKey), kvPointer, name)
+    }
+  }
+})
+
+test('the new key is found in the mirror of another app', async () => {
+  const { next } = await replaceWithoutSaving({ hasStore: false })
+  values.set('tc-chat-did-identity-v1', values.get(mirrorKey)!)
+  values.delete(mirrorKey)
+  assert.deepEqual(await resolve(), next)
+  assert.deepEqual(savedRecord(), next)
+  assert.deepEqual(getStoredDidIdentity(storage), next)
+})
+
+test('a record that another app saves during the retry is not overwritten', async () => {
+  await replaceWithoutSaving({ hasStore: false })
+  const newer = await createDidIdentity()
+  let reads = 0
+  const storage_kv_get = async (key: string) => {
+    if (++reads === 2) kv.set(key, encode(newer))
+    return kv.get(key)
+  }
+  assert.deepEqual(await resolve({ storage_kv_get }), newer)
+  assert.deepEqual(savedRecord(), newer)
+  assert.deepEqual(getStoredDidIdentity(storage), newer)
+})
+
+test('the shared record is followed while its replacement could not be written, and after the retry', async () => {
+  const { old, next } = await replaceWithoutSaving({ hasStore: true })
+  assert.deepEqual(await resolve(), old)
+  assert.deepEqual(savedRecord(), old)
+  // mistseed holds the new key and writes the record first when it tries again.
+  kv.set(kvKey, encode(next))
+  assert.deepEqual(await resolve(), next)
+  assert.deepEqual(getStoredDidIdentity(storage), next)
+})
+
+test('an empty pointer alone does not make a mirror win over the saved key', async () => {
+  const shared = await resolve()
+  const other = JSON.stringify(await createDidIdentity())
+  for (const publicRecord of [undefined, '{', 'null', JSON.stringify({ did: shared.did }), JSON.stringify({ did: 'did:key:other' })]) {
+    values.set(pointerKey, '')
+    values.set(mirrorKey, other)
+    if (publicRecord) values.set(publicKey, publicRecord)
+    assert.deepEqual(await resolve(), shared)
+    assert.deepEqual(savedRecord(), shared)
+    assert.equal(values.get(pointerKey), kvPointer)
+  }
 })
 
 test('tabs that start together get the same identity', async (t) => {

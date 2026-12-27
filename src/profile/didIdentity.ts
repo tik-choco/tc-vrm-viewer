@@ -20,6 +20,8 @@ type JsonStorage = Pick<Storage, 'getItem' | 'setItem'>
 /** Shared (non app-namespaced) localStorage key: sharedIdentityPointer, or the CID that earlier versions stored. */
 const sharedIdentityCidKey = 'tc-shared-did-identity-cid-v1'
 const sharedIdentityPointer = `kv:${sharedIdentityKvKey}`
+/** The origin's current DID, without its key, as recorded by mistseed's key store. */
+const sharedPublicDidKey = 'tc-shared-did-public-v1'
 const localMirrorKey = 'tc-vrm-viewer-did-identity-v1'
 /** Other tc-* apps' legacy per-app localStorage keys, scanned during migration. */
 const legacyLocalStorageKeys = [localMirrorKey, 'tc-storage-did-identity-v1', 'tc-chat-did-identity-v1']
@@ -81,18 +83,25 @@ async function resolveSharedIdentity(store: IdentityStore, storage: JsonStorage)
     return readable.identity
   }
 
-  // A saved record always wins: an app that cannot read it yet may have
-  // minted another DID and put its CID back as the pointer.
+  // Except for the key that mistseed replaced, a saved record always wins: an app that
+  // cannot read it yet may have minted another DID and put its CID back as the pointer.
+  const successor = pointer === '' && saved ? findSuccessor(storage, saved.identity.did) : undefined
+  const replacedDid = successor && saved?.identity.did
+  const readCurrent = async () => {
+    const record = parseRecord(await store.read())
+    return record?.identity.did === replacedDid ? undefined : record
+  }
+  if (successor) saved = undefined
   if (!saved) {
-    const found = oldRecord ?? loadFromLegacyLocalStorage(storage) ?? (await createFirstIdentity(storage))
+    const found = successor ?? oldRecord ?? loadFromLegacyLocalStorage(storage) ?? (await createFirstIdentity(storage))
     try {
       // An app that does not take the locks may have saved its record in the meantime.
-      if (!parseRecord(await store.read())) await store.write(jsonEncoder.encode(found.text))
-      saved = parseRecord(await store.read())
+      if (!(await readCurrent())) await store.write(jsonEncoder.encode(found.text))
+      saved = await readCurrent()
     } catch (error) {
       console.warn('Failed to save the shared identity record', error)
     }
-    // Without a copy that can be read back, keep the old blocks and retry on the next load.
+    // Without a copy that can be read back, keep the pointer and the old blocks, and retry on the next load.
     if (!saved) {
       setLocalMirror(storage, found)
       return found.identity
@@ -109,6 +118,28 @@ async function resolveSharedIdentity(store: IdentityStore, storage: JsonStorage)
     console.warn('Failed to finish moving the shared identity record', error)
   }
   return saved.identity
+}
+
+/**
+ * mistseed empties the pointer when it replaces the DID of the whole origin but
+ * cannot save the shared record, which then still holds the replaced key. The
+ * mirrors have the new one. Going back to the record would split the apps' DID.
+ */
+function findSuccessor(storage: JsonStorage, savedDid: string): StoredIdentity | undefined {
+  const publicDid = readPublicDid(storage)
+  if (!publicDid || publicDid === savedDid) return undefined
+  return legacyLocalStorageKeys
+    .map((key) => parseStored(storage.getItem(key)))
+    .find((record) => record?.identity.did === publicDid)
+}
+
+function readPublicDid(storage: JsonStorage): string | undefined {
+  try {
+    const record = JSON.parse(storage.getItem(sharedPublicDidKey) ?? 'null') as { did?: unknown } | null
+    return typeof record?.did === 'string' ? record.did : undefined
+  } catch {
+    return undefined
+  }
 }
 
 /** Mints an identity only when nothing says that this origin already has one. */
