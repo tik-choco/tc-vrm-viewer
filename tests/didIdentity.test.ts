@@ -275,13 +275,47 @@ test('a replaced key in the shared record does not come back, and the new one is
   }
 })
 
-test('the new key is found in the mirror of another app', async () => {
-  const { next } = await replaceWithoutSaving({ hasStore: false })
-  values.set('tc-chat-did-identity-v1', values.get(mirrorKey)!)
-  values.delete(mirrorKey)
-  assert.deepEqual(await resolve(), next)
-  assert.deepEqual(savedRecord(), next)
-  assert.deepEqual(getStoredDidIdentity(storage), next)
+for (const app of ['linkai', 'storage', 'chat', 'news', 'vrsns2', 'town', 'lingo']) {
+  const otherMirrorKey = `tc-${app}-did-identity-v1`
+
+  test(`the first load keeps the DID that only tc-${app} has`, async () => {
+    const existing = await createDidIdentity()
+    values.set(otherMirrorKey, JSON.stringify(existing))
+    for (let load = 0; load < 2; load++) {
+      assert.deepEqual(await resolve(), existing)
+      assert.deepEqual(savedRecord(), existing)
+      assert.deepEqual(getStoredDidIdentity(storage), existing)
+      assert.equal(values.get(pointerKey), kvPointer)
+    }
+    assert.equal(values.get(otherMirrorKey), JSON.stringify(existing))
+  })
+
+  test(`the new key is found in the mirror of tc-${app}`, async () => {
+    const { next } = await replaceWithoutSaving({ hasStore: false })
+    values.set(otherMirrorKey, values.get(mirrorKey)!)
+    values.delete(mirrorKey)
+    for (let load = 0; load < 2; load++) {
+      assert.deepEqual(await resolve(), next)
+      assert.deepEqual(savedRecord(), next)
+      assert.deepEqual(getStoredDidIdentity(storage), next)
+      assert.equal(values.get(pointerKey), kvPointer)
+    }
+  })
+
+  test(`nothing is minted while the mirror of tc-${app} is not valid`, async () => {
+    values.set(otherMirrorKey, '{}')
+    await assert.rejects(resolve(), /shared identity record/)
+    assert.deepEqual([...values], [[otherMirrorKey, '{}']])
+    assert.equal(kv.size, 0)
+  })
+}
+
+test('the own mirror wins over the mirrors of other apps', async () => {
+  const own = await createDidIdentity()
+  values.set('tc-linkai-did-identity-v1', JSON.stringify(await createDidIdentity()))
+  values.set(mirrorKey, JSON.stringify(own))
+  assert.deepEqual(await resolve(), own)
+  assert.deepEqual(savedRecord(), own)
 })
 
 test('a record that another app saves during the retry is not overwritten', async () => {

@@ -23,8 +23,18 @@ const sharedIdentityPointer = `kv:${sharedIdentityKvKey}`
 /** The origin's current DID, without its key, as recorded by mistseed's key store. */
 const sharedPublicDidKey = 'tc-shared-did-public-v1'
 const localMirrorKey = 'tc-vrm-viewer-did-identity-v1'
-/** Other tc-* apps' legacy per-app localStorage keys, scanned during migration. */
-const legacyLocalStorageKeys = [localMirrorKey, 'tc-storage-did-identity-v1', 'tc-chat-did-identity-v1']
+/** The mirrors of the other tc-* apps, in the order of mistseed's DEFAULT_LEGACY_KEYS. A missing one can split the shared DID. */
+export const otherAppMirrorKeys = [
+  'tc-linkai-did-identity-v1',
+  'tc-storage-did-identity-v1',
+  'tc-chat-did-identity-v1',
+  'tc-news-did-identity-v1',
+  'tc-vrsns2-did-identity-v1',
+  'tc-town-did-identity-v1',
+  'tc-lingo-did-identity-v1',
+]
+/** Scanned in this order when there is no shared record, or when its key was replaced. */
+const legacyLocalStorageKeys = [localMirrorKey, ...otherAppMirrorKeys]
 
 /** Lock names of the other tc-* apps. Always taken in this order. */
 const sharedIdentityLocks = [sharedIdentityKvKey, sharedIdentityCidKey]
