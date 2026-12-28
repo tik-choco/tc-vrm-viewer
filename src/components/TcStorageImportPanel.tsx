@@ -105,9 +105,7 @@ export function TcStorageImportPanel({ copy = firstUseCopy.en, mistAvailable, mi
     const entry = requestRef.current
     if (!entry || envelope.requestId !== entry.requestId) return
     if (envelope.type === 'folder-access-denied') {
-      stopResending()
-      setPhase('denied')
-      setMessage('The folder owner denied this access request.')
+      void handleDenial(envelope, entry)
       return
     }
     if (envelope.type === 'folder-access-grant' || envelope.type === 'folder-access-grant-v2') {
@@ -117,6 +115,22 @@ export function TcStorageImportPanel({ copy = firstUseCopy.en, mistAvailable, mi
     if ((envelope.type === 'folder-share' || envelope.type === 'folder-state') && envelope.folderId === entry.folderId && envelope.cid && folderKeyRef.current) {
       void loadFolder(envelope.cid, folderKeyRef.current, entry)
     }
+  }
+
+  // Anyone in the room can see the request id, so only a signed denial from the owner named in the
+  // share link counts; anything else is ignored and the request goes on. Every published tc-storage
+  // signs its denials and names the requester in targetNodeId, so there is no unsigned legacy form
+  // to accept. The target must match: the owner may deny someone else who reused this request id.
+  // With shared approval any member may answer, but only the owner's DID is known here; a later
+  // grant from another member still opens the folder.
+  const handleDenial = async (envelope: ShareEnvelope, entry: RequestEntry) => {
+    if (envelope.from !== entry.ownerNodeId || envelope.targetNodeId !== entry.requesterDid || envelope.folderId !== entry.folderId) return
+    const verified = await verifyShareEnvelope(envelope).catch(() => false)
+    // A late denial must not hide a folder whose key has already arrived.
+    if (!verified || requestRef.current !== entry || folderKeyRef.current) return
+    stopResending()
+    setPhase('denied')
+    setMessage('The folder owner denied this access request.')
   }
 
   const handleGrant = async (envelope: ShareEnvelope, entry: RequestEntry) => {

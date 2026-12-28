@@ -47,22 +47,78 @@ test('an unanswered request is sent again with the same keys until the folder ke
   assert.equal(viewer.sent.length, 4)
 })
 
-test('a denied or closed request is not sent again', async (t) => {
+test('a closed request is not sent again', async (t) => {
   t.mock.timers.enable({ apis: ['setInterval'] })
-  const denied = await openRequest(t)
-  await settle()
-  await denied.answer({ type: 'folder-access-denied', cid: undefined })
-  t.mock.timers.tick(60_000)
-  await settle()
-  assert.equal(denied.sent.length, 2)
-  await denied.close()
-
   const closed = await openRequest(t)
   await settle()
   await closed.close()
   t.mock.timers.tick(60_000)
   await settle()
   assert.equal(closed.sent.length, 2)
+})
+
+// --- Denial -----------------------------------------------------------------------------------------
+
+// What tc-storage sends (rejectFolderAccess), the same in every version since its first release.
+const denial: Grant = { type: 'folder-access-denied', folderName: 'Shared', cid: undefined }
+const waiting = (markup: string) => markup.includes('Waiting for approval')
+const deniedText = 'The folder owner denied this access request.'
+
+for (const mode of ['owner', 'shared'] as const) {
+  test(`only a denial signed by the owner for this requester ends the request (${mode} approval)`, async (t) => {
+    t.mock.timers.enable({ apis: ['setInterval'] })
+    const viewer = await openRequest(t, { mode })
+    const other = await createDidIdentity()
+    await settle()
+    const fakes: Array<[string, () => Promise<void>]> = [
+      ['no signature', () => viewer.answer(denial, viewer.owner, { signature: undefined })],
+      ['malformed signature', () => viewer.answer(denial, viewer.owner, { signature: 'dummy' })],
+      ['changed after signing', () => viewer.answer(denial, viewer.owner, { clock: 2 })],
+      ['signed by someone else in the name of the owner', () => viewer.answer(denial, other, { from: viewer.owner.did })],
+      ['signed by someone else', () => viewer.answer(denial, other)],
+      ['the requester itself', async () => viewer.deliver({ ...viewer.sent[0]!, type: 'folder-access-denied' })],
+      ['sender is not a DID', () => viewer.answer(denial, viewer.owner, { from: 'peer' })],
+      ['meant for another requester', () => viewer.answer({ ...denial, targetNodeId: other.did })],
+      ['no requester', () => viewer.answer({ ...denial, targetNodeId: undefined })],
+      ['another folder', () => viewer.answer({ ...denial, folderId: 'folder-other' })],
+      ['another request', () => viewer.answer({ ...denial, requestId: 'request-other' })],
+    ]
+    for (const [label, deliver] of fakes) {
+      await deliver()
+      await settle()
+      assert.equal(waiting(viewer.markup()), true, label)
+      assert.equal(viewer.markup().includes(deniedText), false, label)
+      const before = viewer.sent.length
+      t.mock.timers.tick(30_000)
+      await waitFor(() => viewer.sent.length === before + 2, `the request is sent again: ${label}`)
+    }
+
+    await viewer.answer(denial)
+    await waitFor(() => viewer.markup().includes(deniedText), 'the denial is shown')
+    assert.equal(waiting(viewer.markup()), false)
+    const before = viewer.sent.length
+    t.mock.timers.tick(90_000)
+    await settle()
+    assert.equal(viewer.sent.length, before)
+  })
+}
+
+test('a late denial does not hide an open folder', async (t) => {
+  const viewer = await openRequest(t)
+  await viewer.answer(hybridGrant(viewer.request('folder-access-request-v2'), viewer.owner.did))
+  await waitFor(viewer.opened, 'the folder opens')
+  await viewer.answer(denial)
+  await settle()
+  assert.equal(viewer.opened(), true)
+})
+
+test('a request can still be approved after a denial', async (t) => {
+  const viewer = await openRequest(t, { mode: 'shared' })
+  await viewer.answer(denial)
+  await waitFor(() => viewer.markup().includes(deniedText), 'the denial is shown')
+  const member = await createDidIdentity()
+  await viewer.answer(hybridGrant(viewer.request('folder-access-request-v2'), member.did), member)
+  await waitFor(viewer.opened, 'the folder opens')
 })
 
 // --- Handover ---------------------------------------------------------------------------------------

@@ -2,11 +2,14 @@
 // tc-storage checkout: run it with scripts/folder-access-interop.mjs.
 // Messages are passed directly between the two processes, so mistlib and browsers are not covered.
 //
-// Last recorded run, 2026-12-28, Node.js 22.22.1: 4 passed, exit code 0
-//   tc-vrm-viewer c4f3c3f3070346c7adf4e8a414b499a4533d75d9 (src tree 25302500320b7e513b6594acc408acdeb49ae576)
-//   tc-storage    1057d9cabaf6c98e599655ebb89f3157afe97d0e
-// `npm ci`, `npm run build` and `npm run test` (137 passed) also exited with 0. This file was added
-// after that commit without changing src: `git rev-parse <commit>:src` shows whether src is the same.
+// Last recorded run, 2026-12-29, Node.js 22.22.1: 6 passed, exit code 0
+//   tc-vrm-viewer src tree 0c7c40d910fd3879f0b79db871590aa68def2672 (compare with `git rev-parse <commit>:src`)
+//   tc-storage    b3c289b77b782e5d4ac337c298d6cd2e89cbe881
+// `npm ci`, `npm run build` and `npm run test` (141 passed) also exited with 0.
+//
+// Denials of older approvers: tc-storage has signed folder-access-denied and put the requester in
+// targetNodeId since its first release (3bf72b1), with the same fields in every version. There is no
+// unsigned form to stay compatible with, so the viewer ignores one.
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { createInterface } from 'node:readline'
@@ -22,8 +25,10 @@ if (!harness) throw new Error('Run this with node scripts/folder-access-interop.
 const ownerProgram = `
 import { createInterface } from 'node:readline'
 const { Peer, newPeerData, folderId, folderKey } = await import(process.env.TC_STORAGE_HARNESS)
-const [version, cid] = process.argv.slice(1)
+const [version, cid, answer] = process.argv.slice(1)
 const owner = new Peer(await newPeerData({ [folderId]: folderKey }), version, { ownsFolder: true, cid })
+// The test peer has no method for a denial, so its approval calls the real denial instead.
+if (answer === 'deny') owner.actions.approveFolderAccess = owner.actions.rejectFolderAccess
 owner.transmit = (envelope) => console.log(JSON.stringify(envelope))
 console.log(JSON.stringify({ did: owner.did }))
 for await (const line of createInterface({ input: process.stdin })) {
@@ -32,8 +37,8 @@ for await (const line of createInterface({ input: process.stdin })) {
   console.log(JSON.stringify({ handled: true }))
 }`
 
-async function connect(t: TestContext, version: 'current' | 'p256') {
-  const child = spawn(process.execPath, ['--input-type=module', '-e', ownerProgram, version, cid], { stdio: ['pipe', 'pipe', 'inherit'] })
+async function connect(t: TestContext, version: 'current' | 'p256', answer: 'approve' | 'deny' = 'approve') {
+  const child = spawn(process.execPath, ['--input-type=module', '-e', ownerProgram, version, cid, answer], { stdio: ['pipe', 'pipe', 'inherit'] })
   t.after(() => { child.kill() })
   const grants: ShareEnvelope[] = []
   let did = ''
@@ -78,6 +83,25 @@ for (const [version, grantType] of [['current', 'folder-access-grant-v2'], ['p25
     await viewer.deliver(grant)
     await waitFor(viewer.opened, 'the folder opens')
     assert.equal(storage.has(peerKey(did)), version === 'current')
+  })
+}
+
+for (const version of ['current', 'p256'] as const) {
+  test(`a denial from ${version} tc-storage ends the request, a changed one does not`, async (t) => {
+    const { did, viewer, grants: answers, send } = await connect(t, version, 'deny')
+    await send('folder-access-request-v2')
+    await send('folder-access-request')
+    assert.deepEqual(answers.map(({ type }) => type), ['folder-access-denied'])
+    const denial = answers[0]!
+    assert.equal(denial.from, did)
+    assert.equal(denial.targetNodeId, viewer.did)
+    for (const change of [{ signature: undefined }, { clock: denial.clock + 1 }]) {
+      await viewer.deliver({ ...denial, ...change })
+      await settle()
+      assert.equal(viewer.markup().includes('Waiting for approval'), true)
+    }
+    await viewer.deliver(denial)
+    await waitFor(() => viewer.markup().includes('The folder owner denied this access request.'), 'the denial is shown')
   })
 }
 
