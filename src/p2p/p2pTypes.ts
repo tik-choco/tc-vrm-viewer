@@ -17,7 +17,7 @@ export type ShareProfile = {
  * 'hello'/'file-share' fields this app already used.
  */
 export type ShareEnvelope = {
-  type: 'hello' | 'folder-share' | 'file-share' | 'folder-state' | 'folder-change' | 'file-content-repair-request' | 'folder-access-request' | 'folder-access-grant' | 'folder-access-denied'
+  type: 'hello' | 'folder-share' | 'file-share' | 'folder-state' | 'folder-change' | 'file-content-repair-request' | 'folder-access-request' | 'folder-access-request-v2' | 'folder-access-grant' | 'folder-access-grant-v2' | 'folder-access-denied'
   from: string
   roomId: string
   sentAt: string
@@ -43,6 +43,11 @@ export type ShareEnvelope = {
   accessGrantPublicKey?: string
   accessGrantIv?: string
   accessGrantCipherText?: string
+  // Hybrid (v2) requests and grants only.
+  accessGrantKemCipherText?: string
+  accessKemPublicKey?: string
+  accessSuite?: string
+  accessVersion?: number
 }
 
 export type NetworkState = {

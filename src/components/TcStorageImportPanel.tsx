@@ -5,6 +5,8 @@ import './TcStorageImportPanel.css'
 import { File as FileIcon, Folder, Link2, Loader } from 'lucide-preact'
 import type { AccessRequestKey } from '../storage/accessGrantCrypto.js'
 import { createAccessRequestKey, decryptFolderKeyGrant } from '../storage/accessGrantCrypto.js'
+import { accessGrantSuite, accessGrantVersion, createHybridAccessRequestKey, decryptFolderKeyHybrid, hybridAccessRequestId, type HybridAccessRequestKey } from '../storage/accessGrantHybrid.js'
+import { confirmHybridAccessPeer, isHybridAccessPeer } from '../storage/hybridAccessPeers.js'
 import { matchesFolderKeyHash } from '../storage/folderKeyProof.js'
 import { loadEncryptedFileFromMist, loadEncryptedFolderFromMist } from '../storage/mistStorage.js'
 import type { FileRecord, FolderBundle } from '../storage/domain.js'
@@ -20,12 +22,19 @@ type Phase = 'idle' | 'parsed' | 'requesting' | 'denied' | 'loading-folder' | 'f
 type RequestEntry = {
   requestId: string
   accessKey: AccessRequestKey
+  hybridKey: HybridAccessRequestKey
+  requesterDid: string
   folderId: string
+  folderName: string | undefined
   folderKeyHash: string
   ownerNodeId: string
   accessGrantMode: 'owner' | 'shared'
   roomId: string
 }
+
+// An owner that supports the hybrid method waits for that request when only the P-256 one arrived,
+// so a lost message needs a resend.
+const requestResendIntervalMs = 30_000
 
 type TcStorageImportPanelProps = {
   copy?: FirstUseCopy
@@ -49,8 +58,15 @@ export function TcStorageImportPanel({ copy = firstUseCopy.en, mistAvailable, mi
   const requestAttemptRef = useRef(0)
   const folderKeyRef = useRef<string | undefined>(undefined)
   const joinedRoomRef = useRef<(() => void) | undefined>(undefined)
+  const resendTimerRef = useRef<ReturnType<typeof setInterval> | undefined>(undefined)
+
+  const stopResending = () => {
+    clearInterval(resendTimerRef.current)
+    resendTimerRef.current = undefined
+  }
 
   const clearRequest = () => {
+    stopResending()
     requestAttemptRef.current += 1
     requestRef.current = undefined
     folderKeyRef.current = undefined
@@ -89,11 +105,12 @@ export function TcStorageImportPanel({ copy = firstUseCopy.en, mistAvailable, mi
     const entry = requestRef.current
     if (!entry || envelope.requestId !== entry.requestId) return
     if (envelope.type === 'folder-access-denied') {
+      stopResending()
       setPhase('denied')
       setMessage('The folder owner denied this access request.')
       return
     }
-    if (envelope.type === 'folder-access-grant') {
+    if (envelope.type === 'folder-access-grant' || envelope.type === 'folder-access-grant-v2') {
       void handleGrant(envelope, entry)
       return
     }
@@ -103,6 +120,9 @@ export function TcStorageImportPanel({ copy = firstUseCopy.en, mistAvailable, mi
   }
 
   const handleGrant = async (envelope: ShareEnvelope, entry: RequestEntry) => {
+    const hybrid = envelope.type === 'folder-access-grant-v2'
+    // A method this version does not know: keep waiting.
+    if (hybrid && (envelope.accessVersion !== accessGrantVersion || envelope.accessSuite !== accessGrantSuite)) return
     try {
       const verified = await verifyShareEnvelope(envelope)
       if (requestRef.current !== entry) return
@@ -122,23 +142,46 @@ export function TcStorageImportPanel({ copy = firstUseCopy.en, mistAvailable, mi
         setMessage('The access grant did not come from the folder owner.')
         return
       }
-      if (!envelope.accessGrantCipherText || !envelope.accessGrantIv || !envelope.accessGrantPublicKey) {
+      if (!hybrid && isHybridAccessPeer(envelope.from)) {
+        // A late or replayed grant must not hide a folder that is already open.
+        if (folderKeyRef.current) return
+        setPhase('error')
+        setMessage('Refused an access grant that uses an older, weaker method. Ask the sender to update tc-storage and approve the request again.')
+        return
+      }
+      if (!envelope.accessGrantCipherText || !envelope.accessGrantIv || !envelope.accessGrantPublicKey || (hybrid && !envelope.accessGrantKemCipherText)) {
         setPhase('error')
         setMessage('The access grant is missing required fields.')
         return
       }
-      const folderKey = await decryptFolderKeyGrant({
-        cipherText: envelope.accessGrantCipherText,
-        iv: envelope.accessGrantIv,
-        privateKey: entry.accessKey.privateKey,
-        publicKey: envelope.accessGrantPublicKey,
-      })
+      const folderKey = hybrid
+        ? await decryptFolderKeyHybrid({
+          cipherText: envelope.accessGrantCipherText,
+          iv: envelope.accessGrantIv,
+          kemCipherText: envelope.accessGrantKemCipherText ?? '',
+          publicKey: envelope.accessGrantPublicKey,
+        }, entry.hybridKey, {
+          roomId: entry.roomId,
+          folderId: entry.folderId,
+          folderKeyHash: entry.folderKeyHash,
+          requestId: entry.requestId,
+          requesterNodeId: entry.requesterDid,
+          approverNodeId: envelope.from,
+        })
+        : await decryptFolderKeyGrant({
+          cipherText: envelope.accessGrantCipherText,
+          iv: envelope.accessGrantIv,
+          privateKey: entry.accessKey.privateKey,
+          publicKey: envelope.accessGrantPublicKey,
+        })
       if (requestRef.current !== entry) return
       if (!matchesFolderKeyHash(entry.folderId, folderKey, entry.folderKeyHash)) {
         setPhase('error')
         setMessage('The granted folder key does not match the share link.')
         return
       }
+      if (hybrid) confirmHybridAccessPeer(envelope.from)
+      stopResending()
       folderKeyRef.current = folderKey
       const cid = envelope.cid
       if (cid) {
@@ -168,6 +211,39 @@ export function TcStorageImportPanel({ copy = firstUseCopy.en, mistAvailable, mi
     }
   }
 
+  // Offers both methods at once instead of falling back after a timeout: whoever can hold back
+  // messages could force a timeout. An owner that supports the hybrid method ignores the P-256-only
+  // request because of its requestId, an older one ignores the unknown type of the hybrid request.
+  const sendAccessRequest = async (mist: MistModule, entry: RequestEntry) => {
+    const common = {
+      from: entry.requesterDid,
+      roomId: entry.roomId,
+      sentAt: new Date().toISOString(),
+      clock: 0,
+      folderId: entry.folderId,
+      folderName: entry.folderName,
+      accessGrantMode: entry.accessGrantMode,
+      folderKeyHash: entry.folderKeyHash,
+      targetNodeId: entry.accessGrantMode === 'shared' ? undefined : entry.ownerNodeId,
+      requestId: entry.requestId,
+    }
+    const envelopes: ShareEnvelope[] = [{
+      ...common,
+      type: 'folder-access-request-v2',
+      accessVersion: accessGrantVersion,
+      accessSuite: accessGrantSuite,
+      accessPublicKey: entry.hybridKey.publicKey,
+      accessKemPublicKey: entry.hybridKey.kemPublicKey,
+    }]
+    // Only the owner may answer and is known to support the hybrid method: do not offer less.
+    if (entry.accessGrantMode === 'shared' || !isHybridAccessPeer(entry.ownerNodeId)) {
+      envelopes.push({ ...common, type: 'folder-access-request', accessPublicKey: entry.accessKey.publicKey })
+    }
+    const signed = await Promise.all(envelopes.map(signShareEnvelope))
+    if (requestRef.current !== entry) return
+    for (const envelope of signed) sendToPeer(mist, entry.ownerNodeId, envelope)
+  }
+
   const requestFolderAccess = async () => {
     if (!share || share.type !== 'folder-share' || !share.folderId) return
     if (!mist) {
@@ -195,37 +271,28 @@ export function TcStorageImportPanel({ copy = firstUseCopy.en, mistAvailable, mi
     setMessage('Requesting access from the folder owner...')
     try {
       const accessKey = await createAccessRequestKey()
+      const hybridKey = await createHybridAccessRequestKey()
       if (requestAttemptRef.current !== attempt) return
-      const requestId = `access-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
-      const accessGrantMode: 'owner' | 'shared' = share.accessGrantMode === 'shared' ? 'shared' : 'owner'
       const entry: RequestEntry = {
-        requestId,
+        requestId: hybridAccessRequestId(hybridKey),
         accessKey,
+        hybridKey,
+        requesterDid: did,
         folderId: share.folderId,
+        folderName: share.folderName,
         folderKeyHash: share.folderKeyHash,
         ownerNodeId: share.ownerNodeId,
-        accessGrantMode,
+        accessGrantMode: share.accessGrantMode === 'shared' ? 'shared' : 'owner',
         roomId: share.roomId,
       }
       requestRef.current = entry
       joinedRoomRef.current = joinRoomReceiveOnly(mist, nodeId, share.roomId, handleEnvelope)
-      const envelope: ShareEnvelope = {
-        type: 'folder-access-request',
-        from: did,
-        roomId: share.roomId,
-        sentAt: new Date().toISOString(),
-        clock: 0,
-        folderId: share.folderId,
-        folderName: share.folderName,
-        accessGrantMode,
-        folderKeyHash: share.folderKeyHash,
-        targetNodeId: accessGrantMode === 'shared' ? undefined : share.ownerNodeId,
-        requestId,
-        accessPublicKey: accessKey.publicKey,
-      }
-      const signed = await signShareEnvelope(envelope)
-      if (requestAttemptRef.current !== attempt) return
-      sendToPeer(mist, share.ownerNodeId, signed)
+      await sendAccessRequest(mist, entry)
+      // An answer may have arrived, or the request may have been replaced, while signing.
+      if (requestRef.current !== entry || folderKeyRef.current) return
+      resendTimerRef.current = setInterval(() => {
+        sendAccessRequest(mist, entry).catch(() => { /* the next tick tries again */ })
+      }, requestResendIntervalMs)
     } catch (error) {
       if (requestAttemptRef.current !== attempt) return
       clearRequest()

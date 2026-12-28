@@ -164,7 +164,7 @@ function parseEnvelope(value: unknown): ShareEnvelope | undefined {
   if (!value || typeof value !== 'object') return undefined
   const envelope = value as Partial<ShareEnvelope>
   if (
-    (envelope.type === 'hello' || envelope.type === 'folder-share' || envelope.type === 'file-share' || envelope.type === 'folder-state' || envelope.type === 'folder-change' || envelope.type === 'file-content-repair-request' || envelope.type === 'folder-access-request' || envelope.type === 'folder-access-grant' || envelope.type === 'folder-access-denied') &&
+    (envelope.type === 'hello' || envelope.type === 'folder-share' || envelope.type === 'file-share' || envelope.type === 'folder-state' || envelope.type === 'folder-change' || envelope.type === 'file-content-repair-request' || envelope.type === 'folder-access-request' || envelope.type === 'folder-access-request-v2' || envelope.type === 'folder-access-grant' || envelope.type === 'folder-access-grant-v2' || envelope.type === 'folder-access-denied') &&
     typeof envelope.from === 'string' &&
     typeof envelope.roomId === 'string' &&
     typeof envelope.sentAt === 'string' &&

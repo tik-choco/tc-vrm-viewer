@@ -168,7 +168,7 @@ test('a live room still receives models through share requests, a new link, and 
   await app.openTab(firstUseCopy.en.import)
   await app.loadShareLink('first-share')
   const request = await app.requestAccess()
-  assert.equal(request.type, 'folder-access-request')
+  assert.equal(request.type, 'folder-access-request-v2')
   assert.equal(request.roomId, 'first-share')
   assert.equal(request.file, undefined)
   assert.equal(request.cid, undefined)

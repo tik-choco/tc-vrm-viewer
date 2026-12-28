@@ -34,6 +34,11 @@ export const join_room = (roomId) => {
 export const leave_all_rooms = () => rooms.clear()
 export const leave_room = (roomId) => roomId == null ? leave_all_rooms() : rooms.delete(roomId)
 export const send_message = (_nodeId, bytes) => mistEvents.emit('message', JSON.parse(new TextDecoder().decode(bytes)))
+export const storedBlocks = new Map()
+export const storage_get = async (cid) => {
+  if (!storedBlocks.has(cid)) throw new Error(`Not stored: ${cid}`)
+  return storedBlocks.get(cid)
+}
 export const deliver = (envelope) => {
   const bytes = new TextEncoder().encode(JSON.stringify({ from: 'peer', sentAt: '', clock: 0, ...envelope }))
   eventCallback?.(0, 'peer', bytes, envelope.roomId)
