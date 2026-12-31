@@ -24,6 +24,8 @@ let removeFails: boolean
 let unreadable: boolean
 
 const storage = {
+  get length() { return values.size },
+  key: (index: number) => [...values.keys()][index] ?? null,
   getItem: (key: string) => values.get(key) ?? null,
   setItem: (key: string, value: string) => void values.set(key, value),
 }
@@ -44,7 +46,7 @@ const resolve = (overrides: Partial<ReturnType<typeof createMist>> = {}) =>
 /** Puts the blocks that an earlier version wrote for `record`, and its pointer. */
 function storeAsBlocks(record: unknown) {
   files.set(chunk, encode(record))
-  files.set(root, new TextEncoder().encode(`dnameitc-sharedfchunks\u0081x;${chunk}`))
+  files.set(root, new Uint8Array([0xa3, ...new TextEncoder().encode(`dnameitc-sharedfchunks\u0081x;${chunk}`)]))
   values.set(pointerKey, root)
 }
 
@@ -56,11 +58,12 @@ beforeEach(() => {
   removeFails = false
   unreadable = false
   const blocks = {
+    keys: async function* () { yield* [...files.keys()] },
     getFileHandle: async (name: string) => {
       if (unreadable) throw new DOMException('locked', 'NotReadableError')
       const content = files.get(name)
       if (!content) throw new DOMException('missing', 'NotFoundError')
-      return { getFile: async () => new Blob([content.slice()]) }
+      return { getFile: async () => new File([content.slice()], name, { lastModified: 0 }) }
     },
     removeEntry: async (name: string) => {
       if (removeFails) throw new DOMException('locked', 'NoModificationAllowedError')
@@ -69,15 +72,20 @@ beforeEach(() => {
   }
   const directory = {
     getDirectoryHandle: async (name: string) => {
+      if (name === 'mistlib-meta') return { keys: async function* () {} }
       assert.equal(name, 'mistlib-blocks')
       return blocks
     },
   }
   Object.defineProperty(navigator, 'storage', { configurable: true, value: { getDirectory: async () => directory } })
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: storage })
+  Object.defineProperty(globalThis, 'indexedDB', { configurable: true, value: { databases: async () => [] } })
 })
 
 afterEach(() => {
   Reflect.deleteProperty(navigator, 'storage')
+  Reflect.deleteProperty(globalThis, 'localStorage')
+  Reflect.deleteProperty(globalThis, 'indexedDB')
   assert.deepEqual(peerReadableCalls, [])
 })
 
@@ -99,6 +107,17 @@ test('a record stored as blocks keeps its DID, moves to the key-value store and 
   assert.equal(files.size, 0)
   assert.deepEqual(JSON.parse(values.get(mirrorKey)!), old)
   assert.deepEqual(await resolve(), old)
+})
+
+test("the blocks that a user's file shares stay, but the record moves", async () => {
+  const old = await createDidIdentity()
+  storeAsBlocks(old)
+  const backup = `bafyrei${'c'.repeat(52)}`
+  files.set(backup, new Uint8Array([0xa3, ...new TextEncoder().encode(`dnamenmy-backup.jsonfchunks\u0081x;${chunk}`)]))
+  assert.deepEqual(await resolve(), old)
+  assert.deepEqual(savedRecord(), old)
+  assert.equal(values.get(pointerKey), kvPointer)
+  assert.equal(files.size, 3)
 })
 
 test('the blocks and the DID stay when the copy cannot be written or read back', async (t) => {

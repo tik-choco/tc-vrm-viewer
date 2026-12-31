@@ -13,7 +13,8 @@
  */
 import { createDidIdentity, parseStoredDidIdentity, type DidIdentity } from '@tik-choco/mistseed/identity/core'
 import { sharedIdentityKvKey, type IdentityStore } from './identityStorage.js'
-import { deleteLocalFile, readLocalFile } from './localBlocks.js'
+import { readLocalFile } from './localBlocks.js'
+import { retireRecordBlocks } from './sharedRecordBlocks.js'
 
 type JsonStorage = Pick<Storage, 'getItem' | 'setItem'>
 
@@ -121,8 +122,8 @@ async function resolveSharedIdentity(store: IdentityStore, storage: JsonStorage)
   setLocalMirror(storage, saved)
   try {
     if (storage.getItem(sharedIdentityCidKey)?.trim() === pointer) {
-      storage.setItem(sharedIdentityCidKey, sharedIdentityPointer)
-      if (oldCid && oldRecord) await deleteOldRecord(oldCid, storage)
+      if (oldCid && oldRecord) await retireRecordBlocks(oldCid)
+      else storage.setItem(sharedIdentityCidKey, sharedIdentityPointer)
     }
   } catch (error) {
     console.warn('Failed to finish moving the shared identity record', error)
@@ -159,16 +160,6 @@ async function createFirstIdentity(storage: JsonStorage): Promise<StoredIdentity
   }
   const identity = await createDidIdentity()
   return { identity, text: JSON.stringify(identity) }
-}
-
-async function deleteOldRecord(cid: string, storage: JsonStorage): Promise<void> {
-  try {
-    await deleteLocalFile(cid)
-  } catch (error) {
-    // Only the pointer leads to the blocks, so keep it for the next attempt.
-    storage.setItem(sharedIdentityCidKey, cid)
-    throw error
-  }
 }
 
 function parseStored(text: string | null): StoredIdentity | undefined {
