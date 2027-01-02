@@ -1,0 +1,1290 @@
+却下通知の検証記録
+対象修正 64ef64de2b50e4e52063e594a33e5091314b9b37
+実行時の develop までの中間コミット fdb922ddb480f212cfdc49b3bd47ab5c3356c8b2
+各コマンドの標準出力と標準エラーを実行順に収録。時刻は UTC。
+Vite の行消去用制御文字と行末の空白1文字のみ除去。
+却下通知の試験は TAP 95–98、署名互換の試験は TAP 122–125。
+
+develop 995dd2c8a090a8f0de10a3d95d3d2e2edc6f9a8f
+Node.js v22.22.1, npm 9.2.0
+
+2027-01-02T02:06:06Z
+$ npm ci
+
+added 125 packages in 1s
+
+26 packages are looking for funding
+  run `npm fund` for details
+exit code: 0
+
+2027-01-02T02:06:08Z
+$ npm run build
+
+> tc-vrm-viewer-web-app@0.0.0 build
+> tsc -b && vite build
+
+vite v8.1.3 building client environment for production...
+transforming...✓ 1855 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                2.54 kB │ gzip:   1.05 kB
+dist/third-party-licenses.txt                 43.66 kB │ gzip:   8.10 kB
+dist/assets/mistlib_wasm_bg-Djay8eI1.wasm  2,086.11 kB │ gzip: 772.77 kB
+dist/assets/index-CpaaYOUb.css                29.26 kB │ gzip:   5.65 kB
+dist/assets/mistlib_wasm-C7RjSmVg.js          30.96 kB │ gzip:   9.19 kB
+dist/assets/index-DjRDdrfq.js                924.54 kB │ gzip: 244.36 kB
+
+✓ built in 435ms
+[plugin builtin:vite-reporter]
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+
+> tc-vrm-viewer-web-app@0.0.0 postbuild
+> node scripts/verify-third-party-licenses.mjs
+
+exit code: 0
+
+2027-01-02T02:06:11Z
+$ npm run test
+
+> tc-vrm-viewer-web-app@0.0.0 pretest
+> node -e "require('node:fs').rmSync('dist-test',{recursive:true,force:true})"
+
+
+> tc-vrm-viewer-web-app@0.0.0 test
+> tsc -p tsconfig.test.json && node --test dist-test/tests/*.test.js
+
+TAP version 13
+# Subtest: reads license metadata from embedded VRM 0.x and 1.0 metadata
+ok 1 - reads license metadata from embedded VRM 0.x and 1.0 metadata
+  ---
+  duration_ms: 3.231886
+  type: 'test'
+  ...
+# Subtest: missing or unknown conditions are never treated as permission
+ok 2 - missing or unknown conditions are never treated as permission
+  ---
+  duration_ms: 0.41243
+  type: 'test'
+  ...
+# Subtest: a VRM 1.0 model permitting self use and redistribution can be shared
+ok 3 - a VRM 1.0 model permitting self use and redistribution can be shared
+  ---
+  duration_ms: 0.213774
+  type: 'test'
+  ...
+# Subtest: distribution needs permission for self use and an explicit VRM redistribution grant
+ok 4 - distribution needs permission for self use and an explicit VRM redistribution grant
+  ---
+  duration_ms: 0.627756
+  type: 'test'
+  ...
+# Subtest: VRM 0.x cannot be redistributed and exposes legacy terms
+ok 5 - VRM 0.x cannot be redistributed and exposes legacy terms
+  ---
+  duration_ms: 0.167677
+  type: 'test'
+  ...
+# Subtest: author-only and separately licensed models require evidence of permission for self use
+ok 6 - author-only and separately licensed models require evidence of permission for self use
+  ---
+  duration_ms: 0.186232
+  type: 'test'
+  ...
+# Subtest: conflicting terms always resolve to the stricter verdict
+ok 7 - conflicting terms always resolve to the stricter verdict
+  ---
+  duration_ms: 0.235635
+  type: 'test'
+  ...
+# Subtest: additional terms require confirmation before sharing even if the URL is unreadable
+ok 8 - additional terms require confirmation before sharing even if the URL is unreadable
+  ---
+  duration_ms: 0.200529
+  type: 'test'
+  ...
+# Subtest: the required credit can be derived from metadata or supplied explicitly
+ok 9 - the required credit can be derived from metadata or supplied explicitly
+  ---
+  duration_ms: 0.319874
+  type: 'test'
+  ...
+# Subtest: parses a valid FolderBundle and extracts VRM files
+ok 10 - parses a valid FolderBundle and extracts VRM files
+  ---
+  duration_ms: 3.153276
+  type: 'test'
+  ...
+# Subtest: parses a valid FileBundle with a single VRM file
+ok 11 - parses a valid FileBundle with a single VRM file
+  ---
+  duration_ms: 0.272194
+  type: 'test'
+  ...
+# Subtest: throws on invalid JSON
+ok 12 - throws on invalid JSON
+  ---
+  duration_ms: 0.431164
+  type: 'test'
+  ...
+# Subtest: throws on JSON that is not a recognizable bundle
+ok 13 - throws on JSON that is not a recognizable bundle
+  ---
+  duration_ms: 0.163899
+  type: 'test'
+  ...
+# Subtest: skips files without a model mimeType or extension
+ok 14 - skips files without a model mimeType or extension
+  ---
+  duration_ms: 0.210358
+  type: 'test'
+  ...
+# Subtest: recognizes VRM files by extension even without the exact mimeType
+ok 15 - recognizes VRM files by extension even without the exact mimeType
+  ---
+  duration_ms: 0.171043
+  type: 'test'
+  ...
+# Subtest: recognizes GLB files by extension even without the exact mimeType
+ok 16 - recognizes GLB files by extension even without the exact mimeType
+  ---
+  duration_ms: 0.2014
+  type: 'test'
+  ...
+# Subtest: bytesFromDataUrl decodes base64 dataUrl round-trip
+ok 17 - bytesFromDataUrl decodes base64 dataUrl round-trip
+  ---
+  duration_ms: 0.161586
+  type: 'test'
+  ...
+# Subtest: bytesFromDataUrl throws on non-base64 dataUrl
+ok 18 - bytesFromDataUrl throws on non-base64 dataUrl
+  ---
+  duration_ms: 0.418019
+  type: 'test'
+  ...
+# Subtest: Secondary and accent text meet 4.5:1 contrast in light mode
+ok 19 - Secondary and accent text meet 4.5:1 contrast in light mode
+  ---
+  duration_ms: 1.551601
+  type: 'test'
+  ...
+# Subtest: Secondary and accent text meet 4.5:1 contrast in dark mode
+ok 20 - Secondary and accent text meet 4.5:1 contrast in dark mode
+  ---
+  duration_ms: 0.167606
+  type: 'test'
+  ...
+# Subtest: Secondary and accent text meet 4.5:1 contrast in system dark mode
+ok 21 - Secondary and accent text meet 4.5:1 contrast in system dark mode
+  ---
+  duration_ms: 0.136298
+  type: 'test'
+  ...
+# Subtest: the built page allows only its own scripts, WebAssembly and workers
+ok 22 - the built page allows only its own scripts, WebAssembly and workers
+  ---
+  duration_ms: 3.505382
+  type: 'test'
+  ...
+# Subtest: a new identity is kept in the key-value store
+ok 23 - a new identity is kept in the key-value store
+  ---
+  duration_ms: 11.511176
+  type: 'test'
+  ...
+# Subtest: a record stored as blocks keeps its DID, moves to the key-value store and loses its blocks
+ok 24 - a record stored as blocks keeps its DID, moves to the key-value store and loses its blocks
+  ---
+  duration_ms: 5.19752
+  type: 'test'
+  ...
+# Subtest: the blocks that a user's file shares stay, but the record moves
+ok 25 - the blocks that a user's file shares stay, but the record moves
+  ---
+  duration_ms: 1.561559
+  type: 'test'
+  ...
+# Subtest: the blocks and the DID stay when the copy cannot be written or read back
+ok 26 - the blocks and the DID stay when the copy cannot be written or read back
+  ---
+  duration_ms: 1.965664
+  type: 'test'
+  ...
+# Subtest: blocks that could not be deleted are deleted on the next load
+ok 27 - blocks that could not be deleted are deleted on the next load
+  ---
+  duration_ms: 2.405785
+  type: 'test'
+  ...
+# Subtest: the mirror restores the record when the blocks are gone
+ok 28 - the mirror restores the record when the blocks are gone
+  ---
+  duration_ms: 1.49817
+  type: 'test'
+  ...
+# Subtest: a saved key wins over another record stored as blocks
+ok 29 - a saved key wins over another record stored as blocks
+  ---
+  duration_ms: 2.251453
+  type: 'test'
+  ...
+# Subtest: a saved key wins over the mirror when the pointer is missing
+ok 30 - a saved key wins over the mirror when the pointer is missing
+  ---
+  duration_ms: 3.587408
+  type: 'test'
+  ...
+# Subtest: a failed read never overwrites the saved key
+ok 31 - a failed read never overwrites the saved key
+  ---
+  duration_ms: 1.616624
+  type: 'test'
+  ...
+# Subtest: nothing is minted or written while a recorded identity cannot be read
+ok 32 - nothing is minted or written while a recorded identity cannot be read
+  ---
+  duration_ms: 1.517967
+  type: 'test'
+  ...
+# Subtest: the mirror is used, and nothing shared is written, while a record cannot be read
+ok 33 - the mirror is used, and nothing shared is written, while a record cannot be read
+  ---
+  duration_ms: 0.896844
+  type: 'test'
+  ...
+# Subtest: the pointer to unreadable blocks stays, so that they are deleted later
+ok 34 - the pointer to unreadable blocks stays, so that they are deleted later
+  ---
+  duration_ms: 1.316397
+  type: 'test'
+  ...
+# Subtest: a record without a creation time does not get one
+ok 35 - a record without a creation time does not get one
+  ---
+  duration_ms: 1.137008
+  type: 'test'
+  ...
+# Subtest: an identity replaced by another app is followed on the next load
+ok 36 - an identity replaced by another app is followed on the next load
+  ---
+  duration_ms: 0.910621
+  type: 'test'
+  ...
+# Subtest: a replaced key in the shared record does not come back, and the new one is saved on retry
+ok 37 - a replaced key in the shared record does not come back, and the new one is saved on retry
+  ---
+  duration_ms: 3.216396
+  type: 'test'
+  ...
+# Subtest: the first load keeps the DID that only tc-linkai has
+ok 38 - the first load keeps the DID that only tc-linkai has
+  ---
+  duration_ms: 0.572883
+  type: 'test'
+  ...
+# Subtest: the new key is found in the mirror of tc-linkai
+ok 39 - the new key is found in the mirror of tc-linkai
+  ---
+  duration_ms: 0.89459
+  type: 'test'
+  ...
+# Subtest: nothing is minted while the mirror of tc-linkai is not valid
+ok 40 - nothing is minted while the mirror of tc-linkai is not valid
+  ---
+  duration_ms: 0.340363
+  type: 'test'
+  ...
+# Subtest: the first load keeps the DID that only tc-storage has
+ok 41 - the first load keeps the DID that only tc-storage has
+  ---
+  duration_ms: 1.635811
+  type: 'test'
+  ...
+# Subtest: the new key is found in the mirror of tc-storage
+ok 42 - the new key is found in the mirror of tc-storage
+  ---
+  duration_ms: 0.787739
+  type: 'test'
+  ...
+# Subtest: nothing is minted while the mirror of tc-storage is not valid
+ok 43 - nothing is minted while the mirror of tc-storage is not valid
+  ---
+  duration_ms: 0.147509
+  type: 'test'
+  ...
+# Subtest: the first load keeps the DID that only tc-chat has
+ok 44 - the first load keeps the DID that only tc-chat has
+  ---
+  duration_ms: 0.536483
+  type: 'test'
+  ...
+# Subtest: the new key is found in the mirror of tc-chat
+ok 45 - the new key is found in the mirror of tc-chat
+  ---
+  duration_ms: 1.293724
+  type: 'test'
+  ...
+# Subtest: nothing is minted while the mirror of tc-chat is not valid
+ok 46 - nothing is minted while the mirror of tc-chat is not valid
+  ---
+  duration_ms: 0.154752
+  type: 'test'
+  ...
+# Subtest: the first load keeps the DID that only tc-news has
+ok 47 - the first load keeps the DID that only tc-news has
+  ---
+  duration_ms: 0.881475
+  type: 'test'
+  ...
+# Subtest: the new key is found in the mirror of tc-news
+ok 48 - the new key is found in the mirror of tc-news
+  ---
+  duration_ms: 0.960544
+  type: 'test'
+  ...
+# Subtest: nothing is minted while the mirror of tc-news is not valid
+ok 49 - nothing is minted while the mirror of tc-news is not valid
+  ---
+  duration_ms: 0.1589
+  type: 'test'
+  ...
+# Subtest: the first load keeps the DID that only tc-vrsns2 has
+ok 50 - the first load keeps the DID that only tc-vrsns2 has
+  ---
+  duration_ms: 0.998146
+  type: 'test'
+  ...
+# Subtest: the new key is found in the mirror of tc-vrsns2
+ok 51 - the new key is found in the mirror of tc-vrsns2
+  ---
+  duration_ms: 1.444659
+  type: 'test'
+  ...
+# Subtest: nothing is minted while the mirror of tc-vrsns2 is not valid
+ok 52 - nothing is minted while the mirror of tc-vrsns2 is not valid
+  ---
+  duration_ms: 0.156025
+  type: 'test'
+  ...
+# Subtest: the first load keeps the DID that only tc-town has
+ok 53 - the first load keeps the DID that only tc-town has
+  ---
+  duration_ms: 0.575107
+  type: 'test'
+  ...
+# Subtest: the new key is found in the mirror of tc-town
+ok 54 - the new key is found in the mirror of tc-town
+  ---
+  duration_ms: 0.736311
+  type: 'test'
+  ...
+# Subtest: nothing is minted while the mirror of tc-town is not valid
+ok 55 - nothing is minted while the mirror of tc-town is not valid
+  ---
+  duration_ms: 0.165463
+  type: 'test'
+  ...
+# Subtest: the first load keeps the DID that only tc-lingo has
+ok 56 - the first load keeps the DID that only tc-lingo has
+  ---
+  duration_ms: 0.535161
+  type: 'test'
+  ...
+# Subtest: the new key is found in the mirror of tc-lingo
+ok 57 - the new key is found in the mirror of tc-lingo
+  ---
+  duration_ms: 0.705122
+  type: 'test'
+  ...
+# Subtest: nothing is minted while the mirror of tc-lingo is not valid
+ok 58 - nothing is minted while the mirror of tc-lingo is not valid
+  ---
+  duration_ms: 0.140706
+  type: 'test'
+  ...
+# Subtest: the own mirror wins over the mirrors of other apps
+ok 59 - the own mirror wins over the mirrors of other apps
+  ---
+  duration_ms: 0.73569
+  type: 'test'
+  ...
+# Subtest: a record that another app saves during the retry is not overwritten
+ok 60 - a record that another app saves during the retry is not overwritten
+  ---
+  duration_ms: 2.740086
+  type: 'test'
+  ...
+# Subtest: the shared record is followed while its replacement could not be written, and after the retry
+ok 61 - the shared record is followed while its replacement could not be written, and after the retry
+  ---
+  duration_ms: 0.815942
+  type: 'test'
+  ...
+# Subtest: an empty pointer alone does not make a mirror win over the saved key
+ok 62 - an empty pointer alone does not make a mirror win over the saved key
+  ---
+  duration_ms: 0.823616
+  type: 'test'
+  ...
+# Subtest: tabs that start together get the same identity
+ok 63 - tabs that start together get the same identity
+  ---
+  duration_ms: 0.855957
+  type: 'test'
+  ...
+# Subtest: the viewer prefers the saved language, then a supported browser language
+ok 64 - the viewer prefers the saved language, then a supported browser language
+  ---
+  duration_ms: 1.033923
+  type: 'test'
+  ...
+# Subtest: Japanese and Simplified Chinese render distinct model and animation pickers
+ok 65 - Japanese and Simplified Chinese render distinct model and animation pickers
+  ---
+  duration_ms: 2.30304
+  type: 'test'
+  ...
+# Subtest: an empty model library points to the file picker
+ok 66 - an empty model library points to the file picker
+  ---
+  duration_ms: 0.26466
+  type: 'test'
+  ...
+# Subtest: the expression panel explains how to load a model when none is loaded
+ok 67 - the expression panel explains how to load a model when none is loaded
+  ---
+  duration_ms: 0.270781
+  type: 'test'
+  ...
+# Subtest: the expression panel offers localized model and sample shortcuts when none is loaded
+ok 68 - the expression panel offers localized model and sample shortcuts when none is loaded
+  ---
+  duration_ms: 1.213794
+  type: 'test'
+  ...
+# Subtest: the expression panel explains why a loaded model has no sliders and offers to switch to the sample
+ok 69 - the expression panel explains why a loaded model has no sliders and offers to switch to the sample
+  ---
+  duration_ms: 0.388784
+  type: 'test'
+  ...
+# Subtest: the expression panel renders sliders that send numeric weight changes
+ok 70 - the expression panel renders sliders that send numeric weight changes
+  ---
+  duration_ms: 0.41271
+  type: 'test'
+  ...
+# Subtest: the expression panel exposes slider values as percentages to screen readers
+ok 71 - the expression panel exposes slider values as percentages to screen readers
+  ---
+  duration_ms: 0.170812
+  type: 'test'
+  ...
+# Subtest: the expression panel resets every slider with one click
+ok 72 - the expression panel resets every slider with one click
+  ---
+  duration_ms: 0.391209
+  type: 'test'
+  ...
+# Subtest: the expression panel disables reset when all sliders are at zero
+ok 73 - the expression panel disables reset when all sliders are at zero
+  ---
+  duration_ms: 0.334882
+  type: 'test'
+  ...
+# Subtest: the metadata panel explains how to load a model
+ok 74 - the metadata panel explains how to load a model
+  ---
+  duration_ms: 0.220556
+  type: 'test'
+  ...
+# Subtest: the metadata panel offers localized model and sample shortcuts when none is loaded
+ok 75 - the metadata panel offers localized model and sample shortcuts when none is loaded
+  ---
+  duration_ms: 0.436475
+  type: 'test'
+  ...
+# Subtest: the metadata panel and camera reset button show no English labels in Japanese or Simplified Chinese
+ok 76 - the metadata panel and camera reset button show no English labels in Japanese or Simplified Chinese
+  ---
+  duration_ms: 0.270431
+  type: 'test'
+  ...
+# Subtest: the animation panel offers a sample avatar with or without an animation selected
+ok 77 - the animation panel offers a sample avatar with or without an animation selected
+  ---
+  duration_ms: 0.510584
+  type: 'test'
+  ...
+# Subtest: the animation panel offers localized model and sample shortcuts when no avatar is loaded
+ok 78 - the animation panel offers localized model and sample shortcuts when no avatar is loaded
+  ---
+  duration_ms: 0.805541
+  type: 'test'
+  ...
+# Subtest: the share import panel offers both share-link and local-file guidance
+ok 79 - the share import panel offers both share-link and local-file guidance
+  ---
+  duration_ms: 0.645139
+  type: 'test'
+  ...
+# Subtest: the idle share import panel explains where to get a share link in every language
+ok 80 - the idle share import panel explains where to get a share link in every language
+  ---
+  duration_ms: 0.217992
+  type: 'test'
+  ...
+# Subtest: the model picker and share-link field explain which imports stay on the device in every language
+ok 81 - the model picker and share-link field explain which imports stay on the device in every language
+  ---
+  duration_ms: 0.40221
+  type: 'test'
+  ...
+# Subtest: first-use guidance with coarse touch input present
+ok 82 - first-use guidance with coarse touch input present
+  ---
+  duration_ms: 1.110398
+  type: 'test'
+  ...
+# Subtest: first-use guidance with coarse touch input absent
+ok 83 - first-use guidance with coarse touch input absent
+  ---
+  duration_ms: 0.539429
+  type: 'test'
+  ...
+# Subtest: first-use guidance keeps the desktop wording when matchMedia is unavailable
+ok 84 - first-use guidance keeps the desktop wording when matchMedia is unavailable
+  ---
+  duration_ms: 0.062558
+  type: 'test'
+  ...
+# Subtest: the sample action is available after a sample failure or an unsupported file with no model open
+ok 85 - the sample action is available after a sample failure or an unsupported file with no model open
+  ---
+  duration_ms: 0.082065
+  type: 'test'
+  ...
+# Subtest: the unsupported format error offers the file picker and sample only with no model open in every language
+ok 86 - the unsupported format error offers the file picker and sample only with no model open in every language
+  ---
+  duration_ms: 0.355792
+  type: 'test'
+  ...
+# Subtest: a failed animation import offers to choose another .vrma file in every language
+ok 87 - a failed animation import offers to choose another .vrma file in every language
+  ---
+  duration_ms: 0.326176
+  type: 'test'
+  ...
+# Subtest: every file error renders Japanese copy without an English fallback
+ok 88 - every file error renders Japanese copy without an English fallback
+  ---
+  duration_ms: 0.244532
+  type: 'test'
+  ...
+# Subtest: a failed model load offers a localized picker with or without an avatar open
+ok 89 - a failed model load offers a localized picker with or without an avatar open
+  ---
+  duration_ms: 0.163819
+  type: 'test'
+  ...
+# Subtest: only supported emotion presets appear, with localized button labels
+ok 90 - only supported emotion presets appear, with localized button labels
+  ---
+  duration_ms: 3.044541
+  type: 'test'
+  ...
+# Subtest: each preset sets its expression to full weight and clears all other expressions
+ok 91 - each preset sets its expression to full weight and clears all other expressions
+  ---
+  duration_ms: 0.421666
+  type: 'test'
+  ...
+# (node:468) ExperimentalWarning: The MockTimers API is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a request offers both methods with one request id and separate P-256 keys
+ok 92 - a request offers both methods with one request id and separate P-256 keys
+  ---
+  duration_ms: 25.939013
+  type: 'test'
+  ...
+# Subtest: an unanswered request is sent again with the same keys until the folder key arrives
+ok 93 - an unanswered request is sent again with the same keys until the folder key arrives
+  ---
+  duration_ms: 165.953353
+  type: 'test'
+  ...
+# Subtest: a closed request is not sent again
+ok 94 - a closed request is not sent again
+  ---
+  duration_ms: 127.440126
+  type: 'test'
+  ...
+# Subtest: only a denial signed by the owner for this requester ends the request (owner approval)
+ok 95 - only a denial signed by the owner for this requester ends the request (owner approval)
+  ---
+  duration_ms: 861.342007
+  type: 'test'
+  ...
+# Subtest: only a denial signed by the owner for this requester ends the request (shared approval)
+ok 96 - only a denial signed by the owner for this requester ends the request (shared approval)
+  ---
+  duration_ms: 860.705624
+  type: 'test'
+  ...
+# Subtest: a late denial does not hide an open folder
+ok 97 - a late denial does not hide an open folder
+  ---
+  duration_ms: 94.949105
+  type: 'test'
+  ...
+# Subtest: a request can still be approved after a denial
+ok 98 - a request can still be approved after a denial
+  ---
+  duration_ms: 39.952928
+  type: 'test'
+  ...
+# Subtest: a hybrid grant opens the folder and the owner is remembered
+ok 99 - a hybrid grant opens the folder and the owner is remembered
+  ---
+  duration_ms: 33.949046
+  type: 'test'
+  ...
+# Subtest: an owner with an older tc-storage still hands the key over with P-256
+ok 100 - an owner with an older tc-storage still hands the key over with P-256
+  ---
+  duration_ms: 27.032208
+  type: 'test'
+  ...
+# Subtest: a changed hybrid grant is refused, whether or not it is signed again
+ok 101 - a changed hybrid grant is refused, whether or not it is signed again
+  ---
+  duration_ms: 1450.622704
+  type: 'test'
+  ...
+# Subtest: a hybrid grant from someone other than the owner is refused
+ok 102 - a hybrid grant from someone other than the owner is refused
+  ---
+  duration_ms: 67.567085
+  type: 'test'
+  ...
+# Subtest: an owner confirmed by the viewer or by tc-storage gets no P-256 request and cannot answer with P-256
+ok 103 - an owner confirmed by the viewer or by tc-storage gets no P-256 request and cannot answer with P-256
+  ---
+  duration_ms: 276.497439
+  type: 'test'
+  ...
+# Subtest: with shared approval both methods are offered, but a confirmed node cannot answer with P-256
+ok 104 - with shared approval both methods are offered, but a confirmed node cannot answer with P-256
+  ---
+  duration_ms: 34.381993
+  type: 'test'
+  ...
+# Subtest: opens the vectors made by the tc-storage web app and CLI
+ok 105 - opens the vectors made by the tc-storage web app and CLI
+  ---
+  duration_ms: 16.06014
+  type: 'test'
+  ...
+# Subtest: offline folder share v1 reads a signed P-256 grant and opens the stored folder with its key
+ok 106 - offline folder share v1 reads a signed P-256 grant and opens the stored folder with its key
+  ---
+  duration_ms: 47.908948
+  type: 'test'
+  ...
+# Subtest: offline folder share v1 accepts a fresh request key with the existing owner wire format
+ok 107 - offline folder share v1 accepts a fresh request key with the existing owner wire format
+  ---
+  duration_ms: 2.727583
+  type: 'test'
+  ...
+# Subtest: existing library records are still read, and the database is opened the same way as before
+ok 108 - existing library records are still read, and the database is opened the same way as before
+  ---
+  duration_ms: 6.306164
+  type: 'test'
+  ...
+# Subtest: adding a model keeps the old record shape with optional avatar details
+ok 109 - adding a model keeps the old record shape with optional avatar details
+  ---
+  duration_ms: 6.948386
+  type: 'test'
+  ...
+# Subtest: a saved VRM can be listed and loaded after reopening the library
+ok 110 - a saved VRM can be listed and loaded after reopening the library
+  ---
+  duration_ms: 17.946253
+  type: 'test'
+  ...
+# Subtest: saving details changes only the edited fields and keeps what other apps wrote
+ok 111 - saving details changes only the edited fields and keeps what other apps wrote
+  ---
+  duration_ms: 16.201537
+  type: 'test'
+  ...
+# Subtest: avatar extensions are routed before the file is read
+ok 112 - avatar extensions are routed before the file is read
+  ---
+  duration_ms: 1.108915
+  type: 'test'
+  ...
+# Subtest: VRMA files are routed to the animation loader
+ok 113 - VRMA files are routed to the animation loader
+  ---
+  duration_ms: 0.103506
+  type: 'test'
+  ...
+# Subtest: a live room still receives models through share requests, a new link, and leaving Storage
+ok 114 - a live room still receives models through share requests, a new link, and leaving Storage
+  ---
+  duration_ms: 30.433233
+  type: 'test'
+  ...
+# Subtest: a failed live room join shows a message and can be retried
+ok 115 - a failed live room join shows a message and can be retried
+  ---
+  duration_ms: 3.752469
+  type: 'test'
+  ...
+# Subtest: a failed Library load leaves the displayed model highlighted and saved for restore
+ok 116 - a failed Library load leaves the displayed model highlighted and saved for restore
+  ---
+  duration_ms: 1.910439
+  type: 'test'
+  ...
+# Subtest: rapid Library selections only show and highlight the latest successful request
+ok 117 - rapid Library selections only show and highlight the latest successful request
+  ---
+  duration_ms: 2.649565
+  type: 'test'
+  ...
+# Subtest: the library keeps an unlicensed avatar editable and updates the preview after saving its terms
+ok 118 - the library keeps an unlicensed avatar editable and updates the preview after saving its terms
+  ---
+  duration_ms: 3.618266
+  type: 'test'
+  ...
+# Subtest: sharing sends the permitted original or the substitute with its credit
+ok 119 - sharing sends the permitted original or the substitute with its credit
+  ---
+  duration_ms: 3.176511
+  type: 'test'
+  ...
+# Subtest: missing, invalid and no-longer-permitted substitutes never become permission
+ok 120 - missing, invalid and no-longer-permitted substitutes never become permission
+  ---
+  duration_ms: 1.949243
+  type: 'test'
+  ...
+# Subtest: the peer send boundary resolves current permissions without trusting payload bodies or original refs
+ok 121 - the peer send boundary resolves current permissions without trusting payload bodies or original refs
+  ---
+  duration_ms: 0.429682
+  type: 'test'
+  ...
+# Subtest: signatures are interchangeable with tc-storage in cs_CZ
+ok 122 - signatures are interchangeable with tc-storage in cs_CZ
+  ---
+  duration_ms: 322.345504
+  type: 'test'
+  ...
+# Subtest: signatures are interchangeable with tc-storage in sk_SK
+ok 123 - signatures are interchangeable with tc-storage in sk_SK
+  ---
+  duration_ms: 324.391168
+  type: 'test'
+  ...
+# Subtest: signatures are interchangeable with tc-storage in ja_JP
+ok 124 - signatures are interchangeable with tc-storage in ja_JP
+  ---
+  duration_ms: 255.581836
+  type: 'test'
+  ...
+# Subtest: signatures are interchangeable with tc-storage in en_US
+ok 125 - signatures are interchangeable with tc-storage in en_US
+  ---
+  duration_ms: 236.478567
+  type: 'test'
+  ...
+# Subtest: a changed or unsigned envelope is rejected
+ok 126 - a changed or unsigned envelope is rejected
+  ---
+  duration_ms: 2.63582
+  type: 'test'
+  ...
+# Subtest: a share-link request room does not replace or leave the live room
+ok 127 - a share-link request room does not replace or leave the live room
+  ---
+  duration_ms: 2.563743
+  type: 'test'
+  ...
+# Subtest: leaving a share request on the same room id keeps the live room joined
+ok 128 - leaving a share request on the same room id keeps the live room joined
+  ---
+  duration_ms: 0.213704
+  type: 'test'
+  ...
+# Subtest: ensureMistRuntime uses local-first Nostr signaling
+ok 129 - ensureMistRuntime uses local-first Nostr signaling
+  ---
+  duration_ms: 0.318081
+  type: 'test'
+  ...
+# Subtest: the reset camera button is hidden until a model is loaded
+ok 130 - the reset camera button is hidden until a model is loaded
+  ---
+  duration_ms: 1.278244
+  type: 'test'
+  ...
+# Subtest: the reset camera button appears with a localized label once a model is loaded
+ok 131 - the reset camera button appears with a localized label once a model is loaded
+  ---
+  duration_ms: 1.490957
+  type: 'test'
+  ...
+# Subtest: clicking the reset camera button re-frames the view
+ok 132 - clicking the reset camera button re-frames the view
+  ---
+  duration_ms: 0.112032
+  type: 'test'
+  ...
+# Subtest: parseSharedProfileRecord accepts a well-formed record
+ok 133 - parseSharedProfileRecord accepts a well-formed record
+  ---
+  duration_ms: 1.823214
+  type: 'test'
+  ...
+# Subtest: parseSharedProfileRecord accepts a record without an avatar
+ok 134 - parseSharedProfileRecord accepts a record without an avatar
+  ---
+  duration_ms: 0.15891
+  type: 'test'
+  ...
+# Subtest: parseSharedProfileRecord rejects wrong version
+ok 135 - parseSharedProfileRecord rejects wrong version
+  ---
+  duration_ms: 0.091863
+  type: 'test'
+  ...
+# Subtest: parseSharedProfileRecord rejects missing required fields
+ok 136 - parseSharedProfileRecord rejects missing required fields
+  ---
+  duration_ms: 0.089479
+  type: 'test'
+  ...
+# Subtest: parseSharedProfileRecord rejects an empty name
+ok 137 - parseSharedProfileRecord rejects an empty name
+  ---
+  duration_ms: 0.096031
+  type: 'test'
+  ...
+# Subtest: parseSharedProfileRecord rejects non-object input
+ok 138 - parseSharedProfileRecord rejects non-object input
+  ---
+  duration_ms: 0.08986
+  type: 'test'
+  ...
+# Subtest: parseSharedProfileRecord rejects wrong field types
+ok 139 - parseSharedProfileRecord rejects wrong field types
+  ---
+  duration_ms: 0.131759
+  type: 'test'
+  ...
+# Subtest: getEffectiveProfile prefers the shared profile when present
+ok 140 - getEffectiveProfile prefers the shared profile when present
+  ---
+  duration_ms: 0.110198
+  type: 'test'
+  ...
+# Subtest: getEffectiveProfile falls back to the local name when no shared profile exists
+ok 141 - getEffectiveProfile falls back to the local name when no shared profile exists
+  ---
+  duration_ms: 0.239212
+  type: 'test'
+  ...
+# Subtest: saveSharedProfile then loadSharedProfile round-trips via the mistlib-backed CID pointer
+ok 142 - saveSharedProfile then loadSharedProfile round-trips via the mistlib-backed CID pointer
+  ---
+  duration_ms: 0.827644
+  type: 'test'
+  ...
+# Subtest: loadSharedProfile falls back to the shared localStorage copy when the backend has no data for the pointed CID
+ok 143 - loadSharedProfile falls back to the shared localStorage copy when the backend has no data for the pointed CID
+  ---
+  duration_ms: 0.195329
+  type: 'test'
+  ...
+# Subtest: saveSharedProfile always writes the shared localStorage fallback copy, even without a backend
+ok 144 - saveSharedProfile always writes the shared localStorage fallback copy, even without a backend
+  ---
+  duration_ms: 0.126248
+  type: 'test'
+  ...
+# Subtest: loadSharedProfile returns undefined when no backend, no CID pointer, and no fallback copy exist
+ok 145 - loadSharedProfile returns undefined when no backend, no CID pointer, and no fallback copy exist
+  ---
+  duration_ms: 0.102433
+  type: 'test'
+  ...
+# Subtest: saveSharedProfile does not throw when localStorage setItem exceeds quota
+ok 146 - saveSharedProfile does not throw when localStorage setItem exceeds quota
+  ---
+  duration_ms: 0.144573
+  type: 'test'
+  ...
+# Subtest: keeps every block for the content of another block
+ok 147 - keeps every block for the content of another block
+  ---
+  duration_ms: 5.233937
+  type: 'test'
+  ...
+# Subtest: keeps every block for a CID that is cut early
+ok 148 - keeps every block for a CID that is cut early
+  ---
+  duration_ms: 1.829837
+  type: 'test'
+  ...
+# Subtest: keeps every block for a CID that is cut in the middle
+ok 149 - keeps every block for a CID that is cut in the middle
+  ---
+  duration_ms: 0.817124
+  type: 'test'
+  ...
+# Subtest: keeps every block for a CID that is cut late
+ok 150 - keeps every block for a CID that is cut late
+  ---
+  duration_ms: 0.670697
+  type: 'test'
+  ...
+# Subtest: keeps every block for an IndexedDB key
+ok 151 - keeps every block for an IndexedDB key
+  ---
+  duration_ms: 1.878479
+  type: 'test'
+  ...
+# Subtest: keeps every block for an IndexedDB value
+ok 152 - keeps every block for an IndexedDB value
+  ---
+  duration_ms: 0.731141
+  type: 'test'
+  ...
+# Subtest: keeps every block for an IndexedDB property name
+ok 153 - keeps every block for an IndexedDB property name
+  ---
+  duration_ms: 1.649826
+  type: 'test'
+  ...
+# Subtest: keeps every block for an IndexedDB Map
+ok 154 - keeps every block for an IndexedDB Map
+  ---
+  duration_ms: 0.602578
+  type: 'test'
+  ...
+# Subtest: keeps every block for an IndexedDB Set
+ok 155 - keeps every block for an IndexedDB Set
+  ---
+  duration_ms: 0.766618
+  type: 'test'
+  ...
+# Subtest: keeps every block for IndexedDB bytes
+ok 156 - keeps every block for IndexedDB bytes
+  ---
+  duration_ms: 0.691776
+  type: 'test'
+  ...
+# Subtest: keeps every block for an IndexedDB Blob
+ok 157 - keeps every block for an IndexedDB Blob
+  ---
+  duration_ms: 0.590646
+  type: 'test'
+  ...
+# Subtest: keeps every block for a database with an empty name
+ok 158 - keeps every block for a database with an empty name
+  ---
+  duration_ms: 0.573303
+  type: 'test'
+  ...
+# Subtest: keeps every block for a user's file with the same content
+ok 159 - keeps every block for a user's file with the same content
+  ---
+  duration_ms: 0.351695
+  type: 'test'
+  ...
+# Subtest: keeps every block for a user's file with the chunk among others
+ok 160 - keeps every block for a user's file with the chunk among others
+  ---
+  duration_ms: 0.296249
+  type: 'test'
+  ...
+# Subtest: keeps every block for a pin of another copy
+ok 161 - keeps every block for a pin of another copy
+  ---
+  duration_ms: 0.494825
+  type: 'test'
+  ...
+# Subtest: keeps every block for a pin of the chunk
+ok 162 - keeps every block for a pin of the chunk
+  ---
+  duration_ms: 0.425134
+  type: 'test'
+  ...
+# Subtest: keeps every block for a key-value entry
+ok 163 - keeps every block for a key-value entry
+  ---
+  duration_ms: 0.445802
+  type: 'test'
+  ...
+# Subtest: keeps every block for the name of a key-value entry
+ok 164 - keeps every block for the name of a key-value entry
+  ---
+  duration_ms: 0.593121
+  type: 'test'
+  ...
+# Subtest: keeps every block for a localStorage value
+ok 165 - keeps every block for a localStorage value
+  ---
+  duration_ms: 0.305397
+  type: 'test'
+  ...
+# Subtest: keeps every block for a localStorage key
+ok 166 - keeps every block for a localStorage key
+  ---
+  duration_ms: 0.350382
+  type: 'test'
+  ...
+# Subtest: keeps every block for a user's file with the same content that appears during the check
+ok 167 - keeps every block for a user's file with the same content that appears during the check
+  ---
+  duration_ms: 0.761869
+  type: 'test'
+  ...
+# Subtest: keeps every block for a user's file with the chunk among others that appears during the check
+ok 168 - keeps every block for a user's file with the chunk among others that appears during the check
+  ---
+  duration_ms: 0.477472
+  type: 'test'
+  ...
+# Subtest: keeps every block for a pin of another copy that appears during the check
+ok 169 - keeps every block for a pin of another copy that appears during the check
+  ---
+  duration_ms: 0.436544
+  type: 'test'
+  ...
+# Subtest: keeps every block for a pin of the chunk that appears during the check
+ok 170 - keeps every block for a pin of the chunk that appears during the check
+  ---
+  duration_ms: 0.51367
+  type: 'test'
+  ...
+# Subtest: keeps every block for a key-value entry that appears during the check
+ok 171 - keeps every block for a key-value entry that appears during the check
+  ---
+  duration_ms: 0.488683
+  type: 'test'
+  ...
+# Subtest: keeps every block for the name of a key-value entry that appears during the check
+ok 172 - keeps every block for the name of a key-value entry that appears during the check
+  ---
+  duration_ms: 0.613288
+  type: 'test'
+  ...
+# Subtest: keeps every block for a localStorage value that appears during the check
+ok 173 - keeps every block for a localStorage value that appears during the check
+  ---
+  duration_ms: 1.483352
+  type: 'test'
+  ...
+# Subtest: keeps every block for a localStorage key that appears during the check
+ok 174 - keeps every block for a localStorage key that appears during the check
+  ---
+  duration_ms: 0.320736
+  type: 'test'
+  ...
+# Subtest: deletes every manifest of the record after the chunk, and nothing else
+ok 175 - deletes every manifest of the record after the chunk, and nothing else
+  ---
+  duration_ms: 0.87351
+  type: 'test'
+  ...
+# Subtest: keeps blocks whose manifest has another name
+ok 176 - keeps blocks whose manifest has another name
+  ---
+  duration_ms: 0.176363
+  type: 'test'
+  ...
+# Subtest: leaves the blocks and the pointer alone when another app moves the pointer during the check
+ok 177 - leaves the blocks and the pointer alone when another app moves the pointer during the check
+  ---
+  duration_ms: 0.627415
+  type: 'test'
+  ...
+# Subtest: changes nothing while the pins cannot be read, and finishes later
+ok 178 - changes nothing while the pins cannot be read, and finishes later
+  ---
+  duration_ms: 0.881254
+  type: 'test'
+  ...
+# Subtest: changes nothing while the pins have another format, and finishes later
+ok 179 - changes nothing while the pins have another format, and finishes later
+  ---
+  duration_ms: 0.569065
+  type: 'test'
+  ...
+# Subtest: changes nothing while the key-value store is not found, and finishes later
+ok 180 - changes nothing while the key-value store is not found, and finishes later
+  ---
+  duration_ms: 0.530472
+  type: 'test'
+  ...
+# Subtest: changes nothing while a block cannot be read, and finishes later
+ok 181 - changes nothing while a block cannot be read, and finishes later
+  ---
+  duration_ms: 0.712557
+  type: 'test'
+  ...
+# Subtest: changes nothing while a database cannot be read, and finishes later
+ok 182 - changes nothing while a database cannot be read, and finishes later
+  ---
+  duration_ms: 0.852791
+  type: 'test'
+  ...
+# Subtest: changes nothing while a database has no name, and finishes later
+ok 183 - changes nothing while a database has no name, and finishes later
+  ---
+  duration_ms: 0.758362
+  type: 'test'
+  ...
+# Subtest: changes nothing while another app is storing the record, and finishes later
+ok 184 - changes nothing while another app is storing the record, and finishes later
+  ---
+  duration_ms: 0.897114
+  type: 'test'
+  ...
+# Subtest: changes nothing while the chunk cannot be deleted, and finishes later
+ok 185 - changes nothing while the chunk cannot be deleted, and finishes later
+  ---
+  duration_ms: 0.988347
+  type: 'test'
+  ...
+# Subtest: keeps the pointer to the old record until the check is done
+ok 186 - keeps the pointer to the old record until the check is done
+  ---
+  duration_ms: 21.790005
+  type: 'test'
+  ...
+# Subtest: sample links opt in through the query or fragment
+ok 187 - sample links opt in through the query or fragment
+  ---
+  duration_ms: 1.523538
+  type: 'test'
+  ...
+# Subtest: ordinary links and similar names do not opt in
+ok 188 - ordinary links and similar names do not opt in
+  ---
+  duration_ms: 0.148992
+  type: 'test'
+  ...
+# Subtest: every language has the terms-of-use and details copy
+ok 189 - every language has the terms-of-use and details copy
+  ---
+  duration_ms: 1.043171
+  type: 'test'
+  ...
+# Subtest: the library list shows use and distribution, and flags a missing substitute
+ok 190 - the library list shows use and distribution, and flags a missing substitute
+  ---
+  duration_ms: 5.794647
+  type: 'test'
+  ...
+# Subtest: the metadata panel shows the terms, and unknown is spelled out as not allowed
+ok 191 - the metadata panel shows the terms, and unknown is spelled out as not allowed
+  ---
+  duration_ms: 1.184177
+  type: 'test'
+  ...
+# Subtest: links from notes are only clickable when they are http(s)
+ok 192 - links from notes are only clickable when they are http(s)
+  ---
+  duration_ms: 0.319033
+  type: 'test'
+  ...
+# Subtest: the details form offers only distributable models as substitutes
+ok 193 - the details form offers only distributable models as substitutes
+  ---
+  duration_ms: 0.93693
+  type: 'test'
+  ...
+# Subtest: the details form turns its fields into optional record fields and drops empty ones
+ok 194 - the details form turns its fields into optional record fields and drops empty ones
+  ---
+  duration_ms: 0.928734
+  type: 'test'
+  ...
+# Subtest: a minimal VRM 1.0 model loads as a VRM with its humanoid and metadata
+ok 195 - a minimal VRM 1.0 model loads as a VRM with its humanoid and metadata
+  ---
+  duration_ms: 9.058854
+  type: 'test'
+  ...
+# Subtest: a minimal VRM 0.x model loads as a VRM, turned to face the camera
+ok 196 - a minimal VRM 0.x model loads as a VRM, turned to face the camera
+  ---
+  duration_ms: 2.289746
+  type: 'test'
+  ...
+# Subtest: a minimal .vrma loads, applies to a VRM 1.0 and a VRM 0.x model, and moves the bones
+ok 197 - a minimal .vrma loads, applies to a VRM 1.0 and a VRM 0.x model, and moves the bones
+  ---
+  duration_ms: 7.641286
+  type: 'test'
+  ...
+# Subtest: the built-in sample animation applies to a model
+ok 198 - the built-in sample animation applies to a model
+  ---
+  duration_ms: 1.896493
+  type: 'test'
+  ...
+# Subtest: a file without a VRM animation is rejected with a message
+ok 199 - a file without a VRM animation is rejected with a message
+  ---
+  duration_ms: 1.148359
+  type: 'test'
+  ...
+# Subtest: WebGL is reported unavailable when getContext returns nothing
+ok 200 - WebGL is reported unavailable when getContext returns nothing
+  ---
+  duration_ms: 1.513309
+  type: 'test'
+  ...
+# Subtest: WebGL is reported unavailable when getContext throws
+ok 201 - WebGL is reported unavailable when getContext throws
+  ---
+  duration_ms: 0.124496
+  type: 'test'
+  ...
+# Subtest: WebGL is reported available when a WebGL1 context can be created
+ok 202 - WebGL is reported available when a WebGL1 context can be created
+  ---
+  duration_ms: 0.102644
+  type: 'test'
+  ...
+# Subtest: a failing WebGL check renders a localized notice with guidance
+ok 203 - a failing WebGL check renders a localized notice with guidance
+  ---
+  duration_ms: 1.24871
+  type: 'test'
+  ...
+1..203
+# tests 203
+# suites 0
+# pass 203
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 5130.211882
+exit code: 0
+2027-01-02T02:06:18Z
